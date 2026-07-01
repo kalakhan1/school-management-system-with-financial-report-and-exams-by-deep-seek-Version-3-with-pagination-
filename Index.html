@@ -81,6 +81,69 @@
     .page-link { cursor: pointer; }
     @media print { .sidebar, .topbar, .no-print, #loadingOverlay { display: none !important; } .main-area { margin: 0 !important; } .id-card-front, .id-card-back { box-shadow: none !important; page-break-inside: avoid; } }
     @media (max-width: 768px) { .sidebar { transform: translateX(-100%); } .sidebar.show { transform: translateX(0); } .main-area { margin-left: 0; } .id-card-front, .id-card-back { width: 340px; } }
+    .result-card {
+  max-width: 500px;
+  margin: auto;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+  font-family: 'Segoe UI', sans-serif;
+  background: #fff;
+}
+.result-card .card-header {
+  background: linear-gradient(135deg, var(--primary), #283593);
+  color: #fff;
+  padding: 20px;
+  text-align: center;
+}
+.result-card .card-header img {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid #fff;
+  margin-bottom: 10px;
+}
+.result-card .card-body {
+  padding: 25px;
+}
+.result-card .info-row {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-size: 0.9rem;
+}
+.result-card .info-row strong {
+  color: var(--primary);
+}
+.result-card table {
+  width: 100%;
+  margin: 15px 0;
+  border-collapse: collapse;
+}
+.result-card th {
+  background: var(--primary);
+  color: #fff;
+  padding: 8px;
+  font-size: 0.85rem;
+}
+.result-card td {
+  border-bottom: 1px solid #ddd;
+  padding: 8px;
+  font-size: 0.85rem;
+}
+.result-card .total-row td {
+  font-weight: bold;
+  background: #f0f4ff;
+}
+.result-card .card-footer {
+  background: #f8f9ff;
+  padding: 15px;
+  text-align: center;
+  border-top: 1px solid #e0e0e0;
+  font-size: 0.8rem;
+  color: #666;
+}
   </style>
 </head>
 <body>
@@ -114,6 +177,7 @@
         <button data-page="exams" onclick="navTo('exams',this)"><i class="bi bi-pencil-square"></i> Exam Registration</button>
         <button data-page="results" onclick="navTo('results',this)"><i class="bi bi-award"></i> Result Cards</button>
         <button data-page="tests" onclick="navTo('tests',this)"><i class="bi bi-clipboard-check"></i> Test Results</button>
+        <button data-page="getresult" onclick="navTo('getresult',this)"><i class="bi bi-card-checklist"></i> Get Result Card</button>
         <button data-page="idcards" onclick="navTo('idcards',this)"><i class="bi bi-credit-card-2-front"></i> ID Cards</button>
         <button data-page="archive" onclick="navTo('archive',this)"><i class="bi bi-archive"></i> Archive</button>
         <button data-page="database" onclick="navTo('database',this)"><i class="bi bi-database"></i> Database</button>
@@ -245,6 +309,7 @@ async function navTo(page, btn) {
       case 'exams': h = await renderExams(); break;
       case 'results': h = await renderResults(); break;
       case 'tests': h = await renderTests(); break;
+      case 'getresult': h = await renderGetResultCard(); break;
       case 'idcards': h = await renderIDCards(); break;
       case 'archive': h = await renderArchive(); break;
       case 'database': h = await renderDatabase(); break;
@@ -797,6 +862,156 @@ window.saveSettings=async function(){var d={schoolName:$('#sn')?.value,motto:$('
 window.clrCache=async function(){await callGS('clearSystemCache');showToast('Cleared','info');};
 window.rstProject=async function(){if(!confirm('Reset?'))return;await callGS('resetProject');window.App.settings=await callGS('getSettings')||{};showToast('Reset! Password: admin123','warning');};
 window.genDummy=async function(){showLoading();var r=await callGS('generateDummyData');hideLoading();showToast(r?.message||'Done','success');navTo('dashboard');};
+
+// ==================== GET RESULT CARD PAGE ====================
+async function renderGetResultCard() {
+  var h = '<h4><i class="bi bi-card-checklist me-2"></i>Get Result Card</h4>';
+
+  // Filter Section
+  h += '<div class="card mb-3"><div class="card-header">Search & Filter</div><div class="card-body">';
+  h += '<div class="row g-2">';
+  h += '<div class="col-md-3"><input class="form-control" id="resSearch" placeholder="Name / Student ID / Result ID" oninput="searchResultCards()"></div>';
+  h += '<div class="col-md-2"><select class="form-select" id="resClassFilter" onchange="searchResultCards()"><option value="">All Classes</option>';
+  var classes = ['Play Group','Nursery','Prep','Class 1','Class 2','Class 3','Class 4','Class 5','Class 6','Class 7','Class 8','Class 9','Class 10','Class 11','Class 12'];
+  classes.forEach(function(c) { h += '<option>' + c + '</option>'; });
+  h += '</select></div>';
+  h += '<div class="col-md-2"><select class="form-select" id="resExamTypeFilter" onchange="searchResultCards()"><option value="">All Exams</option><option>Annual Examination</option><option>Supplementary Examination</option><option>Mid-Term Examination</option><option>Term Examination</option></select></div>';
+  h += '<div class="col-md-2"><button class="btn btn-primary w-100" onclick="searchResultCards()"><i class="bi bi-search"></i> Search</button></div>';
+  h += '</div></div></div>';
+
+  // Results Table
+  h += '<div class="card"><div class="card-header">Matching Results (<span id="resCount">0</span>)</div>';
+  h += '<div class="table-responsive"><table class="table table-hover"><thead><tr><th>Result ID</th><th>Student</th><th>Class</th><th>Exam</th><th>%</th><th>Grade</th><th>Action</th></tr></thead><tbody id="resTableBody"></tbody></table></div></div>';
+
+  return h;
+  // renderGetResultCard ke return ke baad (us function ke andar last mein)
+setTimeout(function() { searchResultCards(); }, 300);
+}
+
+// ==================== LOAD RESULT CARDS INTO TABLE ====================
+async function searchResultCards() {
+  var search = $('#resSearch') ? $('#resSearch').value : '';
+  var cls = $('#resClassFilter') ? $('#resClassFilter').value : '';
+  var examType = $('#resExamTypeFilter') ? $('#resExamTypeFilter').value : '';
+
+  var results = await callGS('getFilteredResultCards', search, cls, examType);
+  var tbody = $('#resTableBody');
+  tbody.innerHTML = '';
+  $('#resCount').textContent = results.length;
+
+  if (results.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" class="text-center">No results found</td></tr>';
+    return;
+  }
+
+  results.forEach(function(r) {
+    var row = '<tr>';
+    row += '<td><span class="student-id-badge">' + r.ResultID + '</span></td>';
+    row += '<td><strong>' + r.StudentName + '</strong><br><small>' + r.StudentID + '</small></td>';
+    row += '<td>' + r.Class + '</td>';
+    row += '<td>' + r.ExamType + ' (' + r.ExamYear + ')</td>';
+    row += '<td>' + r.Percentage + '%</td>';
+    row += '<td>' + r.Grade + '</td>';
+    row += '<td><button class="btn btn-sm btn-info" onclick="viewResultCard(\'' + r.ResultID + '\')"><i class="bi bi-eye"></i> View Card</button></td>';
+    row += '</tr>';
+    tbody.innerHTML += row;
+  });
+}
+
+// ==================== VIEW RESULT CARD MODAL ====================
+async function viewResultCard(resId) {
+  var result = await callGS('getResultCardById', resId);
+  if (!result) return showToast('Result not found', 'danger');
+
+  var student = window.App.students.find(function(s) { return s.StudentID === result.StudentID; });
+  var school = window.App.settings;
+
+  // Parse subjects and marks
+  var subjects = [];
+  var marksObj = {};
+  try {
+    subjects = JSON.parse(result.Subjects || '[]');
+    marksObj = JSON.parse(result.Marks || '{}');
+  } catch(e) {}
+
+  var html = '<div class="modal fade" id="resViewModal"><div class="modal-dialog"><div class="modal-content no-print"><div class="modal-header"><h5>Result Card</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body p-0">';
+
+  // Card
+  html += '<div class="result-card">';
+  // Header
+  html += '<div class="card-header">';
+  if (student && student.ImageURL) html += '<img src="' + student.ImageURL + '" onerror="this.src=\'https://img.icons8.com/color/96/000000/user.png\'">';
+  else html += '<img src="https://img.icons8.com/color/96/000000/user.png">';
+  html += '<h5>' + (school.schoolName || 'School') + '</h5>';
+  html += '<small>Examination Result</small>';
+  html += '</div>';
+
+  // Body
+  html += '<div class="card-body">';
+  // Student info
+  html += '<div class="info-row"><strong>Name:</strong> ' + result.StudentName + '</div>';
+  html += '<div class="info-row"><strong>Student ID:</strong> ' + result.StudentID + '</div>';
+  html += '<div class="info-row"><strong>Class:</strong> ' + (result.Class || '') + ' - ' + (result.Section || '') + '</div>';
+  html += '<div class="info-row"><strong>Exam:</strong> ' + result.ExamType + ' (' + result.ExamYear + ')</div>';
+  html += '<div class="info-row"><strong>Result ID:</strong> ' + result.ResultID + '</div>';
+
+  // Subject marks table
+  if (subjects.length > 0) {
+    html += '<table><thead><tr><th>Subject</th><th>Marks</th></tr></thead><tbody>';
+    var totalObtained = 0;
+    subjects.forEach(function(sub) {
+      var marks = marksObj[sub] || 0;
+      totalObtained += parseFloat(marks);
+      html += '<tr><td>' + sub + '</td><td>' + marks + '</td></tr>';
+    });
+    html += '<tr class="total-row"><td><strong>Total</strong></td><td><strong>' + totalObtained + ' / ' + (result.TotalMarks || 0) + '</strong></td></tr>';
+    html += '</tbody></table>';
+  }
+
+  html += '<div class="text-center mt-2"><h4><span class="badge bg-primary">' + result.Percentage + '%</span> <span class="badge bg-success">Grade: ' + result.Grade + '</span></h4></div>';
+  if (result.Remarks) html += '<p class="text-center"><em>' + result.Remarks + '</em></p>';
+  html += '</div>';
+
+  // Footer
+  html += '<div class="card-footer">' + (school.address || '') + ' | ' + (school.phone || '') + '<br>' + (school.customFooterLine || '') + '</div>';
+  html += '</div>'; // end card
+
+  html += '</div><div class="modal-footer no-print">';
+  // Print button
+  html += '<button class="btn btn-primary" onclick="window.print()"><i class="bi bi-printer"></i> Print</button>';
+
+  // WhatsApp share – student's number from admission if available
+  var shareNumber = student && student.WhatsApp ? student.WhatsApp : '';
+  if (shareNumber) {
+    var waMsg = 'Result Card%0A%0AStudent: ' + encodeURIComponent(result.StudentName) + '%0AClass: ' + encodeURIComponent(result.Class || '') + '%0AExam: ' + encodeURIComponent(result.ExamType) + '%0APercentage: ' + result.Percentage + '%25%0AGrade: ' + result.Grade;
+    html += '<a href="https://wa.me/' + shareNumber.replace(/[^0-9]/g,'') + '?text=' + waMsg + '" target="_blank" class="btn btn-success ms-1"><i class="bi bi-whatsapp"></i> Share</a>';
+  } else {
+    // custom WhatsApp button
+    html += '<button class="btn btn-success ms-1" onclick="shareResultCardCustomWA(\'' + result.ResultID + '\')"><i class="bi bi-whatsapp"></i> Share</button>';
+  }
+  html += '</div></div></div></div>';
+
+  $('#modalContainer').innerHTML = html;
+  new bootstrap.Modal(document.getElementById('resViewModal')).show();
+}
+
+// Custom WhatsApp share for result card
+function shareResultCardCustomWA(resId) {
+  callGS('getResultCardById', resId).then(function(result) {
+    if (!result) return;
+    var num = prompt('Enter WhatsApp number (with country code):', '');
+    if (!num) return;
+    var msg = 'Result Card%0A%0AStudent: ' + encodeURIComponent(result.StudentName) + '%0AClass: ' + encodeURIComponent(result.Class || '') + '%0AExam: ' + encodeURIComponent(result.ExamType) + '%0APercentage: ' + result.Percentage + '%25%0AGrade: ' + result.Grade;
+    window.open('https://wa.me/' + num.replace(/[^0-9]/g,'') + '?text=' + msg, '_blank');
+  });
+}
+
+// Page load listener (calls searchResultCards when page loads)
+navTo.getresult = async function() {
+  // This is triggered when the sidebar button is clicked, page content is already set by navTo.
+  // We'll call searchResultCards() after the HTML is rendered.
+  setTimeout(function() { searchResultCards(); }, 200);
+};
 
 // ==================== INIT ====================
 window.addEventListener('load',function(){console.log('ERP System Starting...');checkSession();});
