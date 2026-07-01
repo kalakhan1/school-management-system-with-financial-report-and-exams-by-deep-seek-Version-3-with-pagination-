@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>School Management ERP</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+  <style>
+    :root { --primary: #1a237e; --primary-light: #283593; --accent: #ff6f00; --bg: #f5f7fa; --card-bg: #ffffff; --text: #212529; --sidebar-bg: #0d1b2a; --sidebar-text: #e0e0e0; }
+    [data-theme="dark"] { --bg: #0a0f1a; --card-bg: #1a1f2e; --text: #e0e0e0; --sidebar-bg: #060b14; --sidebar-text: #b0b0b0; }
+    * { transition: background-color 0.3s, color 0.3s; }
+    body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; }
+    #loginScreen { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #1a237e, #283593, #0d47a1); position: relative; overflow: hidden; }
+    #loginScreen::before { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(circle, rgba(255,255,255,0.05) 1px, transparent 1px); background-size: 30px 30px; animation: bgMove 20s linear infinite; }
+    @keyframes bgMove { 0% { transform: translate(0,0); } 100% { transform: translate(30px,30px); } }
+    .login-card { width: 100%; max-width: 420px; border-radius: 20px; background: #fff; position: relative; z-index: 1; }
+    .app-layout { display: flex; min-height: 100vh; }
+    .sidebar { width: 260px; background: var(--sidebar-bg); color: var(--sidebar-text); position: fixed; top: 0; left: 0; bottom: 0; z-index: 1000; display: flex; flex-direction: column; transition: transform 0.3s; border-right: 1px solid rgba(255,255,255,0.05); }
+    .main-area { margin-left: 260px; flex: 1; display: flex; flex-direction: column; }
+    .sidebar-brand { padding: 20px; border-bottom: 1px solid rgba(255,255,255,0.1); text-align: center; }
+    .sidebar-nav { flex: 1; padding: 10px 0; overflow-y: auto; }
+    .sidebar-nav button { color: var(--sidebar-text); padding: 12px 20px; margin: 2px 10px; border-radius: 10px; display: flex; align-items: center; gap: 10px; font-size: 0.9rem; border: none; background: none; width: 100%; text-align: left; cursor: pointer; transition: all 0.2s; }
+    .sidebar-nav button:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .sidebar-nav button.active { background: var(--primary); color: #fff; font-weight: 600; }
+    .sidebar-footer { padding: 15px 20px; border-top: 1px solid rgba(255,255,255,0.1); }
+    .topbar { background: var(--card-bg); padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 1px 3px rgba(0,0,0,0.08); position: sticky; top: 0; z-index: 999; border-bottom: 1px solid rgba(0,0,0,0.05); }
+    .content-area { padding: 20px; }
+    .card { background: var(--card-bg); border: 1px solid rgba(0,0,0,0.06); border-radius: 16px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+    .card-header { background: transparent; border-bottom: 1px solid rgba(0,0,0,0.06); padding: 16px 20px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+    .table { color: var(--text); margin: 0; font-size: 0.9rem; }
+    .table th { font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px; background: rgba(0,0,0,0.02); white-space: nowrap; }
+    .table td { vertical-align: middle; }
+    .stat-card { border-radius: 16px; padding: 24px; color: #fff; position: relative; overflow: hidden; }
+    .stat-card .stat-icon { position: absolute; right: 15px; bottom: 10px; font-size: 3.5rem; opacity: 0.2; }
+    .stat-value { font-size: 1.8rem; font-weight: 700; }
+    .stat-label { font-size: 0.85rem; opacity: 0.9; }
+    .form-control, .form-select { background: var(--card-bg); color: var(--text); border: 1px solid rgba(0,0,0,0.15); border-radius: 10px; padding: 10px 14px; }
+    [data-theme="dark"] .form-control, [data-theme="dark"] .form-select { border-color: rgba(255,255,255,0.15); }
+    .form-control:focus { box-shadow: 0 0 0 3px rgba(26,35,126,0.15); border-color: var(--primary); }
+    .btn-primary { background: var(--primary); border: none; font-weight: 500; border-radius: 10px; padding: 10px 20px; }
+    .btn-primary:hover { background: var(--primary-light); }
+    .btn-accent { background: var(--accent); border: none; color: #fff; font-weight: 500; border-radius: 10px; }
+    .student-id-badge { background: #e8eaf6; color: #1a237e; padding: 3px 8px; border-radius: 6px; font-weight: 600; font-size: 0.8rem; }
+    .badge-paid { background: #4caf50; color: #fff; padding: 5px 10px; border-radius: 15px; font-size: 0.75rem; }
+    .badge-unpaid { background: #f44336; color: #fff; padding: 5px 10px; border-radius: 15px; font-size: 0.75rem; }
+    .badge-partial { background: #ff9800; color: #fff; padding: 5px 10px; border-radius: 15px; font-size: 0.75rem; }
+    .fee-summary-card { border-radius: 16px; padding: 20px; color: #fff; text-align: center; }
+    .student-select-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 15px; border: 2px solid #e0e0e0; border-radius: 12px; cursor: pointer; transition: all 0.2s; margin-bottom: 8px; }
+    .student-select-item:hover { border-color: var(--primary); background: #f5f5ff; }
+    .student-select-item.selected { border-color: var(--primary); background: #e8eaf6; }
+    .id-card-wrapper { display: flex; flex-wrap: wrap; gap: 30px; justify-content: center; }
+    .id-card-front { width: 370px; border-radius: 20px; overflow: hidden; box-shadow: 0 15px 50px rgba(0,0,0,0.3), 0 5px 15px rgba(0,0,0,0.2); font-family: 'Segoe UI', system-ui, sans-serif; background: #fff; }
+    .id-card-front .card-top-bar { height: 8px; background: linear-gradient(90deg, #ff6f00, #ff8f00, #ff6f00); }
+    .id-card-front .card-header-section { background: linear-gradient(135deg, #1a237e 0%, #283593 50%, #0d47a1 100%); padding: 25px 20px 35px; text-align: center; color: #fff; position: relative; }
+    .id-card-front .card-header-section .school-name { font-size: 1.1rem; font-weight: 700; letter-spacing: 1px; margin: 0; text-transform: uppercase; }
+    .id-card-front .card-header-section .school-motto { font-size: 0.75rem; opacity: 0.85; font-style: italic; margin-top: 3px; }
+    .id-card-front .card-header-section .card-badge { position: absolute; top: 15px; right: 15px; background: #ff6f00; color: #fff; padding: 4px 12px; border-radius: 20px; font-size: 0.7rem; font-weight: 700; letter-spacing: 1px; }
+    .id-card-front .card-header-section::after { content: ''; position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 25px solid transparent; border-right: 25px solid transparent; border-top: 20px solid #0d47a1; }
+    .id-card-front .card-body-section { padding: 40px 25px 20px; text-align: center; position: relative; }
+    .id-card-front .photo-container { width: 100px; height: 100px; border-radius: 50%; border: 5px solid #1a237e; margin: -70px auto 15px; position: relative; z-index: 5; overflow: hidden; box-shadow: 0 8px 25px rgba(26,35,126,0.3); background: #e8eaf6; }
+    .id-card-front .photo-container img { width: 100%; height: 100%; object-fit: cover; }
+    .id-card-front .student-name { font-size: 1.2rem; font-weight: 700; color: #1a237e; margin: 5px 0; text-transform: uppercase; }
+    .id-card-front .details-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; text-align: left; margin-top: 15px; padding: 15px; background: #f8f9ff; border-radius: 12px; }
+    .id-card-front .detail-item { padding: 5px 0; }
+    .id-card-front .detail-label { font-size: 0.7rem; color: #666; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+    .id-card-front .detail-value { font-size: 0.85rem; color: #1a237e; font-weight: 600; }
+    .id-card-front .card-footer-section { background: linear-gradient(135deg, #1a237e, #0d47a1); padding: 12px 25px; text-align: center; color: #fff; font-size: 0.75rem; display: flex; justify-content: space-between; align-items: center; }
+    .id-card-front .qr-section { background: #fff; border-radius: 10px; padding: 5px; display: inline-block; }
+    .id-card-back { width: 370px; border-radius: 20px; overflow: hidden; box-shadow: 0 15px 50px rgba(0,0,0,0.3), 0 5px 15px rgba(0,0,0,0.2); background: linear-gradient(135deg, #f5f7fa, #e0e4f0); font-family: 'Segoe UI', system-ui, sans-serif; }
+    .id-card-back .card-top-bar { height: 8px; background: linear-gradient(90deg, #1a237e, #283593, #1a237e); }
+    .id-card-back .back-content { padding: 30px 25px; text-align: center; }
+    .id-card-back .back-content h5 { color: #1a237e; font-weight: 700; margin-bottom: 20px; text-transform: uppercase; letter-spacing: 1px; }
+    .id-card-back .emergency-section { background: #fff; border-radius: 15px; padding: 20px; margin: 15px 0; box-shadow: 0 3px 10px rgba(0,0,0,0.05); }
+    .id-card-back .emergency-section h6 { color: #c62828; font-weight: 700; margin-bottom: 10px; }
+    .id-card-back .emergency-section p { margin: 5px 0; font-size: 0.9rem; color: #333; }
+    .id-card-back .terms-section { font-size: 0.75rem; color: #666; margin-top: 15px; padding: 10px; background: rgba(26,35,126,0.05); border-radius: 10px; }
+    .id-card-back .back-footer { background: linear-gradient(135deg, #1a237e, #0d47a1); padding: 12px 25px; text-align: center; color: #fff; font-size: 0.8rem; font-weight: 600; }
+    #loadingOverlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; z-index: 9999; flex-direction: column; }
+    .pagination { margin-bottom: 0; }
+    .page-link { cursor: pointer; }
+    @media print { .sidebar, .topbar, .no-print, #loadingOverlay { display: none !important; } .main-area { margin: 0 !important; } .id-card-front, .id-card-back { box-shadow: none !important; page-break-inside: avoid; } }
+    @media (max-width: 768px) { .sidebar { transform: translateX(-100%); } .sidebar.show { transform: translateX(0); } .main-area { margin-left: 0; } .id-card-front, .id-card-back { width: 340px; } }
+  </style>
+</head>
+<body>
+
+<div style="position:fixed;top:20px;right:20px;z-index:9999;" id="toastContainer"></div>
+<div id="loadingOverlay"><div class="spinner-border text-light mb-3" style="width:3rem;height:3rem;"></div><p class="text-light fw-bold">Loading...</p></div>
+
+<div id="loginScreen">
+  <div class="login-card card p-4 p-md-5 shadow-lg">
+    <div class="text-center mb-4"><img src="https://img.icons8.com/color/96/000000/school.png" style="width:80px;"><h3 class="mt-3 fw-bold" style="color:#1a237e;">School ERP</h3></div>
+    <div class="mb-3"><label class="form-label fw-semibold">Admin Password</label><input type="password" id="loginPassword" class="form-control form-control-lg" placeholder="Enter password" autofocus></div>
+    <button id="loginBtn" class="btn btn-primary btn-lg w-100 fw-bold" onclick="handleLogin()">Login</button>
+    <p id="loginError" class="text-danger mt-3 text-center" style="display:none;"></p>
+    <p class="text-muted text-center mt-2 small">Default: admin123</p>
+  </div>
+</div>
+
+<div id="appMain" style="display:none;">
+  <div class="app-layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand"><h5 class="mb-1 text-white"><i class="bi bi-building me-2"></i><span id="sidebarSchool">School ERP</span></h5></div>
+      <nav class="sidebar-nav">
+        <button class="active" data-page="dashboard" onclick="navTo('dashboard',this)"><i class="bi bi-speedometer2"></i> Dashboard</button>
+        <button data-page="students" onclick="navTo('students',this)"><i class="bi bi-people-fill"></i> Students</button>
+        <button data-page="teachers" onclick="navTo('teachers',this)"><i class="bi bi-person-workspace"></i> Teachers</button>
+        <button data-page="classes" onclick="navTo('classes',this)"><i class="bi bi-grid-3x3-gap"></i> Classes</button>
+        <button data-page="fees" onclick="navTo('fees',this)"><i class="bi bi-cash-stack"></i> Fee Management</button>
+        <button data-page="salary" onclick="navTo('salary',this)"><i class="bi bi-wallet2"></i> Salary</button>
+        <button data-page="expenses" onclick="navTo('expenses',this)"><i class="bi bi-receipt"></i> Expenses</button>
+        <button data-page="reports" onclick="navTo('reports',this)"><i class="bi bi-graph-up-arrow"></i> Reports</button>
+        <button data-page="exams" onclick="navTo('exams',this)"><i class="bi bi-pencil-square"></i> Exam Registration</button>
+        <button data-page="results" onclick="navTo('results',this)"><i class="bi bi-award"></i> Result Cards</button>
+        <button data-page="tests" onclick="navTo('tests',this)"><i class="bi bi-clipboard-check"></i> Test Results</button>
+        <button data-page="idcards" onclick="navTo('idcards',this)"><i class="bi bi-credit-card-2-front"></i> ID Cards</button>
+        <button data-page="archive" onclick="navTo('archive',this)"><i class="bi bi-archive"></i> Archive</button>
+        <button data-page="database" onclick="navTo('database',this)"><i class="bi bi-database"></i> Database</button>
+        <button data-page="reminders" onclick="navTo('reminders',this)"><i class="bi bi-bell"></i> Reminders</button>
+        <button data-page="settings" onclick="navTo('settings',this)"><i class="bi bi-gear"></i> Settings</button>
+      </nav>
+      <div class="sidebar-footer">
+        <button onclick="toggleTheme()" class="btn btn-sm btn-outline-light w-100 mb-2"><i class="bi bi-moon-stars"></i> <span id="themeLabel">Dark Mode</span></button>
+        <button onclick="handleLogout()" class="btn btn-sm btn-outline-danger w-100">Logout</button>
+      </div>
+    </aside>
+    <div class="main-area">
+      <div class="topbar no-print"><div class="d-flex align-items-center gap-3"><button class="btn btn-outline-secondary d-md-none" onclick="document.getElementById('sidebar').classList.toggle('show')"><i class="bi bi-list"></i></button><h5 class="mb-0 fw-bold" id="pageTitle">Dashboard</h5></div><span class="badge bg-success">● Online</span></div>
+      <div class="content-area" id="dynamicContent"></div>
+    </div>
+  </div>
+</div>
+<div id="modalContainer"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script>
+// ==================== GLOBAL STATE ====================
+const PAGE_LIMIT = 20;
+window.App = {
+  token: localStorage.getItem('school_token') || null,
+  settings: {},
+  students: [],
+  teachers: [],
+  feeHistory: [],
+  expenses: [],
+  currentPage: 'dashboard',
+  theme: 'light',
+  currentReport: null
+};
+
+window.Pagination = {
+  students: { page: 1, total: 0 }, teachers: { page: 1, total: 0 },
+  fees: { page: 1, total: 0 }, salary: { page: 1, total: 0 },
+  expenses: { page: 1, total: 0 }, exams: { page: 1, total: 0 },
+  results: { page: 1, total: 0 }, tests: { page: 1, total: 0 },
+  archiveStudents: { page: 1, total: 0 }, archiveTeachers: { page: 1, total: 0 }
+};
+
+window.filteredDataCache = [];
+
+function $(s) { return document.querySelector(s); }
+function showLoading() { var el = $('#loadingOverlay'); if (el) el.style.display = 'flex'; }
+function hideLoading() { var el = $('#loadingOverlay'); if (el) el.style.display = 'none'; }
+
+function showToast(msg, type) {
+  type = type || 'info';
+  var icons = { success: '✅', danger: '❌', warning: '⚠️', info: 'ℹ️' };
+  var d = document.createElement('div');
+  d.className = 'alert alert-' + type + ' alert-dismissible fade show shadow-sm';
+  d.style.minWidth = '280px';
+  d.innerHTML = '<strong>' + (icons[type] || '') + '</strong> ' + msg + '<button class="btn-close" data-bs-dismiss="alert"></button>';
+  var container = $('#toastContainer');
+  if (container) { container.appendChild(d); setTimeout(function() { if (d.parentNode) d.remove(); }, 4000); }
+}
+
+// ==================== GOOGLE APPS SCRIPT API CALLS ====================
+function callGS(fn) {
+  var args = Array.prototype.slice.call(arguments, 1);
+  return new Promise(function(resolve) {
+    google.script.run
+      .withSuccessHandler(function(r) { resolve(r); })
+      .withFailureHandler(function(e) { showToast('Error: ' + e.message, 'danger'); resolve(null); })
+      [fn].apply(null, args);
+  });
+}
+
+function applyTheme() { document.documentElement.setAttribute('data-theme', window.App.theme); var l = $('#themeLabel'); if (l) l.textContent = window.App.theme === 'dark' ? 'Light Mode' : 'Dark Mode'; }
+function toggleTheme() { window.App.theme = window.App.theme === 'dark' ? 'light' : 'dark'; window.App.settings.theme = window.App.theme; callGS('updateSettings', { theme: window.App.theme }); applyTheme(); }
+
+function paginationHTML(key, currentPage, totalPages, callbackFn) {
+  if (totalPages <= 1) return '';
+  var html = '<div class="d-flex justify-content-center mt-3"><nav><ul class="pagination pagination-sm">';
+  if (currentPage > 1) html += '<li class="page-item"><a class="page-link" href="#" onclick="' + callbackFn + '(' + (currentPage - 1) + ');return false;">«</a></li>';
+  else html += '<li class="page-item disabled"><span class="page-link">«</span></li>';
+  for (var i = 1; i <= totalPages; i++) {
+    if (i === currentPage) html += '<li class="page-item active"><span class="page-link">' + i + '</span></li>';
+    else html += '<li class="page-item"><a class="page-link" href="#" onclick="' + callbackFn + '(' + i + ');return false;">' + i + '</a></li>';
+  }
+  if (currentPage < totalPages) html += '<li class="page-item"><a class="page-link" href="#" onclick="' + callbackFn + '(' + (currentPage + 1) + ');return false;">»</a></li>';
+  else html += '<li class="page-item disabled"><span class="page-link">»</span></li>';
+  html += '</ul></nav></div>';
+  return html;
+}
+
+// ==================== AUTH ====================
+async function handleLogin() {
+  var pwdEl = $('#loginPassword'), errEl = $('#loginError'), btnEl = $('#loginBtn');
+  if (!pwdEl) return;
+  var pwd = pwdEl.value.trim();
+  if (!pwd) { if (errEl) { errEl.style.display = 'block'; errEl.textContent = 'Enter password'; } return; }
+  if (btnEl) { btnEl.disabled = true; btnEl.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Logging in...'; }
+  if (errEl) errEl.style.display = 'none';
+  showLoading(); var res = await callGS('adminLogin', pwd); hideLoading();
+  if (res && res.success) { window.App.token = res.token; window.App.settings = res.settings || {}; localStorage.setItem('school_token', res.token); showMainApp(); }
+  else { if (errEl) { errEl.style.display = 'block'; errEl.textContent = (res && res.message) ? res.message : 'Login failed'; } if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = 'Login'; } if (pwdEl) pwdEl.value = ''; }
+}
+document.addEventListener('DOMContentLoaded', function() { var p = $('#loginPassword'); if (p) p.addEventListener('keydown', function(e) { if (e.key === 'Enter') handleLogin(); }); });
+
+async function checkSession() {
+  if (!window.App.token) { showLogin(); return; }
+  showLoading(); var res = await callGS('validateSession', window.App.token);
+  if (res === true) { var s = await callGS('getSettings'); if (s && !s.success) window.App.settings = s; hideLoading(); showMainApp(); }
+  else { hideLoading(); localStorage.removeItem('school_token'); window.App.token = null; showLogin(); }
+}
+function showLogin() { var l = $('#loginScreen'), a = $('#appMain'); if (l) l.style.display = 'flex'; if (a) a.style.display = 'none'; }
+function showMainApp() { var l = $('#loginScreen'), a = $('#appMain'); if (l) l.style.display = 'none'; if (a) a.style.display = 'block'; window.App.theme = window.App.settings.theme || 'light'; applyTheme(); var s = $('#sidebarSchool'); if (s) s.textContent = window.App.settings.schoolName || 'School ERP'; navTo('dashboard'); }
+async function handleLogout() { if (!confirm('Logout?')) return; await callGS('adminLogout', window.App.token); localStorage.removeItem('school_token'); window.App.token = null; showLogin(); }
+
+async function navTo(page, btn) {
+  if (btn) { document.querySelectorAll('.sidebar-nav button').forEach(function(b) { b.classList.remove('active'); }); btn.classList.add('active'); }
+  window.App.currentPage = page; var t = $('#pageTitle'); if (t) t.textContent = btn ? btn.textContent.trim() : page;
+  showLoading();
+  try { var h = '';
+    switch (page) {
+      case 'dashboard': h = await renderDashboard(); break;
+      case 'students': h = await renderStudents(); break;
+      case 'teachers': h = await renderTeachers(); break;
+      case 'classes': h = renderClasses(); break;
+      case 'fees': h = await renderFees(); break;
+      case 'salary': h = await renderSalary(); break;
+      case 'expenses': h = await renderExpenses(); break;
+      case 'reports': h = await renderReports(); break;
+      case 'exams': h = await renderExams(); break;
+      case 'results': h = await renderResults(); break;
+      case 'tests': h = await renderTests(); break;
+      case 'idcards': h = await renderIDCards(); break;
+      case 'archive': h = await renderArchive(); break;
+      case 'database': h = await renderDatabase(); break;
+      case 'reminders': h = await renderReminders(); break;
+      case 'settings': h = await renderSettings(); break;
+      default: h = '<div class="card p-5 text-center"><h3>Page Not Found</h3></div>';
+    }
+    var c = $('#dynamicContent'); if (c) c.innerHTML = h;
+  } catch (e) { console.error(e); var c = $('#dynamicContent'); if (c) c.innerHTML = '<div class="alert alert-danger">Error: ' + e.message + '</div>'; }
+  hideLoading();
+}
+
+// ==================== DASHBOARD ====================
+async function renderDashboard() {
+  window.App.students = await callGS('getStudents') || [];
+  window.App.teachers = await callGS('getTeachers') || [];
+  var now = new Date(), rpt = await callGS('getFinancialReport', now.getMonth() + 1, now.getFullYear());
+  var profit = (rpt && rpt.success) ? rpt.profit : 0;
+  return '<div class="row g-3 mb-4">' +
+    '<div class="col-md-3 col-6"><div class="stat-card" style="background:linear-gradient(135deg,#1a237e,#283593);"><div class="stat-icon"><i class="bi bi-people-fill"></i></div><div class="stat-value">' + window.App.students.length + '</div><div class="stat-label">Students</div></div></div>' +
+    '<div class="col-md-3 col-6"><div class="stat-card" style="background:linear-gradient(135deg,#0d47a1,#1565c0);"><div class="stat-icon"><i class="bi bi-person-workspace"></i></div><div class="stat-value">' + window.App.teachers.length + '</div><div class="stat-label">Teachers</div></div></div>' +
+    '<div class="col-md-3 col-6"><div class="stat-card" style="background:linear-gradient(135deg,#2e7d32,#43a047);"><div class="stat-icon"><i class="bi bi-graph-up-arrow"></i></div><div class="stat-value">PKR ' + profit.toLocaleString() + '</div><div class="stat-label">Profit</div></div></div>' +
+    '<div class="col-md-3 col-6"><div class="stat-card" style="background:linear-gradient(135deg,#ff6f00,#ff8f00);"><div class="stat-icon"><i class="bi bi-cash-coin"></i></div><div class="stat-value">' + window.App.students.filter(function(s) { return s.Status === 'Active'; }).length + '</div><div class="stat-label">Active</div></div></div></div>' +
+    '<div class="card"><div class="card-header">Quick Actions</div><div class="card-body d-flex flex-wrap gap-2">' +
+    '<button class="btn btn-primary" onclick="navTo(\'students\');setTimeout(function(){window.showStudentForm();},300);">New Admission</button>' +
+    '<button class="btn btn-accent" onclick="navTo(\'teachers\');setTimeout(function(){window.showTeacherForm();},300);">Hire Teacher</button>' +
+    '<button class="btn btn-success" onclick="navTo(\'fees\')">Collect Fee</button>' +
+    '<button class="btn btn-danger" onclick="navTo(\'expenses\')">Add Expense</button>' +
+    '<button class="btn btn-info" onclick="navTo(\'exams\')">Exam Registration</button>' +
+    '<button class="btn btn-warning" onclick="navTo(\'reports\')">View Reports</button></div></div>';
+}
+
+// ==================== STUDENTS (PAGINATED) ====================
+async function renderStudents() {
+  var p = window.Pagination.students;
+  var allStudents = window.App.students.length > 0 ? window.App.students : (await callGS('getStudents') || []);
+  if (window.App.students.length === 0) window.App.students = allStudents;
+  var search = $('#stuSearch') ? $('#stuSearch').value.toLowerCase() : '';
+  var classFilter = $('#stuClassFilter') ? $('#stuClassFilter').value : '';
+  var filtered = allStudents;
+  if (search) filtered = filtered.filter(function(s) { return (s.FullName||'').toLowerCase().includes(search) || (s.StudentID||'').toLowerCase().includes(search) || (s.GRNo||'').toLowerCase().includes(search); });
+  if (classFilter) filtered = filtered.filter(function(s) { return s.Class === classFilter; });
+  p.total = filtered.length; var totalPages = Math.ceil(p.total / PAGE_LIMIT);
+  var start = (p.page - 1) * PAGE_LIMIT; var students = filtered.slice(start, start + PAGE_LIMIT);
+  var classes = ['Play Group','Nursery','Prep','Class 1','Class 2','Class 3','Class 4','Class 5','Class 6','Class 7','Class 8','Class 9','Class 10','Class 11','Class 12'];
+  var h = '<div class="d-flex justify-content-between mb-3"><h4>Students (' + p.total + ')</h4><div class="d-flex gap-2"><input id="stuSearch" class="form-control" placeholder="Search..." value="' + (search||'') + '" oninput="window.searchStudents()"><select id="stuClassFilter" class="form-select" onchange="window.searchStudents()" style="width:150px;"><option value="">All Classes</option>' + classes.map(function(c){return '<option '+(c===classFilter?'selected':'')+'>'+c+'</option>';}).join('') + '</select><button class="btn btn-primary" onclick="window.showStudentForm()">New Admission</button></div></div>';
+  h += '<div class="card"><table class="table table-hover"><thead><tr><th>ID</th><th>GR</th><th>Name</th><th>Father</th><th>Class</th><th>Roll No</th><th>Phone</th><th>Fee</th><th>Actions</th></tr></thead><tbody>';
+  if (students.length === 0) h += '<tr><td colspan="9" class="text-center py-3">No students found</td></tr>';
+  else students.forEach(function(s) { h += '<tr><td><span class="student-id-badge">'+s.StudentID+'</span></td><td>'+s.GRNo+'</td><td><strong>'+s.FullName+'</strong></td><td>'+s.FatherName+'</td><td>'+s.Class+'</td><td>'+s.RollNo+'</td><td>'+s.Phone+'</td><td>PKR '+(parseFloat(s.Fee||0).toLocaleString())+'</td><td><button class="btn btn-sm btn-info me-1" onclick="window.editStudent(\''+s.StudentID+'\')"><i class="bi bi-pencil"></i></button><button class="btn btn-sm btn-success me-1" onclick="window.showStudentIDCard(\''+s.StudentID+'\')"><i class="bi bi-credit-card-2-front"></i></button><button class="btn btn-sm btn-danger" onclick="window.delStu(\''+s.StudentID+'\')"><i class="bi bi-trash"></i></button></td></tr>'; });
+  h += '</tbody></table></div>' + paginationHTML('students', p.page, totalPages, 'window.goToStudentsPage');
+  return h;
+}
+window.searchStudents = function() { window.Pagination.students.page = 1; navTo('students'); };
+window.goToStudentsPage = function(page) { window.Pagination.students.page = page; navTo('students'); };
+
+window.showStudentForm = function(sid) {
+  var s = sid ? window.App.students.find(function(x) { return x.StudentID === sid; }) : null;
+  var classes = ['Play Group','Nursery','Prep','Class 1','Class 2','Class 3','Class 4','Class 5','Class 6','Class 7','Class 8','Class 9','Class 10','Class 11','Class 12'];
+  var h = '<div class="modal fade" id="stuModal"><div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content"><div class="modal-header bg-primary text-white"><h5>'+(s?'Edit Student':'New Admission')+'</h5><button class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div><div class="modal-body"><form id="stuForm" class="row g-3">';
+  h += '<div class="col-12"><h6 class="text-primary border-bottom pb-2">Personal Info</h6></div>';
+  h += '<div class="col-md-4"><label>Full Name *</label><input class="form-control" name="fullName" value="'+(s?s.FullName||'':'')+'" required></div>';
+  h += '<div class="col-md-4"><label>Father Name</label><input class="form-control" name="fatherName" value="'+(s?s.FatherName||'':'')+'"></div>';
+  h += '<div class="col-md-4"><label>Mother Name</label><input class="form-control" name="motherName" value="'+(s?s.MotherName||'':'')+'"></div>';
+  h += '<div class="col-md-3"><label>Gender</label><select class="form-select" name="gender"><option '+(s&&s.Gender==='Male'?'selected':'')+'>Male</option><option '+(s&&s.Gender==='Female'?'selected':'')+'>Female</option></select></div>';
+  h += '<div class="col-md-3"><label>DOB</label><input type="date" class="form-control" name="dob" value="'+(s?s.DOB||'':'')+'"></div>';
+  h += '<div class="col-md-2"><label>Age</label><input class="form-control" name="age" value="'+(s?s.Age||'':'')+'"></div>';
+  h += '<div class="col-md-2"><label>Blood</label><select class="form-select" name="bloodGroup"><option></option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>O+</option><option>O-</option><option>AB+</option><option>AB-</option></select></div>';
+  h += '<div class="col-md-2"><label>Religion</label><input class="form-control" name="religion" value="'+(s?s.Religion||'':'')+'"></div>';
+  h += '<div class="col-12 mt-3"><h6 class="text-primary border-bottom pb-2">Contact Info</h6></div>';
+  h += '<div class="col-md-4"><label>CNIC</label><input class="form-control" name="cnic" value="'+(s?s.CNIC||'':'')+'"></div>';
+  h += '<div class="col-md-4"><label>Phone</label><input class="form-control" name="phone" value="'+(s?s.Phone||'':'')+'"></div>';
+  h += '<div class="col-md-4"><label>WhatsApp</label><input class="form-control" name="whatsapp" value="'+(s?s.WhatsApp||'':'')+'"></div>';
+  h += '<div class="col-md-6"><label>Email</label><input type="email" class="form-control" name="email" value="'+(s?s.Email||'':'')+'"></div>';
+  h += '<div class="col-md-6"><label>Address</label><input class="form-control" name="address" value="'+(s?s.Address||'':'')+'"></div>';
+  h += '<div class="col-md-4"><label>City</label><input class="form-control" name="city" value="'+(s?s.City||'':'')+'"></div>';
+  h += '<div class="col-md-4"><label>Father Phone</label><input class="form-control" name="fatherPhone" value="'+(s?s.FatherPhone||'':'')+'"></div>';
+  h += '<div class="col-md-4"><label>Mother Phone</label><input class="form-control" name="motherPhone" value="'+(s?s.MotherPhone||'':'')+'"></div>';
+  h += '<div class="col-12 mt-3"><h6 class="text-primary border-bottom pb-2">Academic Info</h6></div>';
+  h += '<div class="col-md-3"><label>Class</label><select class="form-select" name="class">'+classes.map(function(c){return '<option '+(s&&s.Class===c?'selected':'')+'>'+c+'</option>';}).join('')+'</select></div>';
+  h += '<div class="col-md-3"><label>Section</label><select class="form-select" name="section"><option>A</option><option>B</option><option>C</option><option>D</option></select></div>';
+  h += '<div class="col-md-3"><label>Roll No</label><input class="form-control" name="rollNo" value="'+(s?s.RollNo||'':'')+'"></div>';
+  h += '<div class="col-md-3"><label>House</label><select class="form-select" name="house"><option>Blue</option><option>Green</option><option>Red</option><option>Yellow</option></select></div>';
+  h += '<div class="col-12 mt-3"><h6 class="text-primary border-bottom pb-2">Fee Info</h6></div>';
+  h += '<div class="col-md-4"><label>Fee</label><input type="number" class="form-control" name="fee" value="'+(s?s.Fee||0:0)+'"></div>';
+  h += '<div class="col-md-4"><label>Discount</label><input type="number" class="form-control" name="discount" value="'+(s?s.Discount||0:0)+'"></div>';
+  h += '<div class="col-md-4"><label>Status</label><select class="form-select" name="status"><option>Active</option><option>Inactive</option></select></div>';
+  h += '<div class="col-md-6"><label>Image URL</label><input class="form-control" name="imageUrl" value="'+(s?s.ImageURL||'':'')+'"></div>';
+  h += '<input type="hidden" name="studentId" value="'+(s?s.StudentID:'')+'">';
+  h += '</form></div><div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary" onclick="window.saveStudent()">'+(s?'Update':'Admit')+'</button></div></div></div></div>';
+  var mc = $('#modalContainer'); if (mc) { mc.innerHTML = h; new bootstrap.Modal(document.getElementById('stuModal')).show(); }
+};
+window.saveStudent = async function() {
+  var f = document.getElementById('stuForm'); if (!f) return;
+  var fd = new FormData(f), d = {}; fd.forEach(function(v,k){d[k]=v;});
+  var sid = d.studentId; delete d.studentId;
+  showLoading(); var res = sid ? await callGS('updateStudent', sid, d) : await callGS('addStudent', d); hideLoading();
+  if (res && res.success) { showToast(sid?'Updated!':'Admitted!','success'); var modal = bootstrap.Modal.getInstance(document.getElementById('stuModal')); if(modal) modal.hide(); navTo('students'); }
+};
+window.editStudent = function(sid) { window.showStudentForm(sid); };
+window.delStu = async function(sid) { if(!confirm('Delete?')) return; showLoading(); await callGS('deleteStudent', sid); hideLoading(); showToast('Archived','warning'); navTo('students'); };
+
+// ==================== STUDENT ID CARD ====================
+window.showStudentIDCard = function(sid) {
+  var s = window.App.students.find(function(x){return x.StudentID===sid});
+  if (!s) return showToast('Student not found','danger');
+  var qrData = 'SCHOOL:'+s.StudentID+'|'+s.FullName+'|'+s.Class+'|'+s.GRNo+'|'+(window.App.settings.schoolName||'');
+  var h = '<div class="modal fade" id="idModal"><div class="modal-dialog modal-xl"><div class="modal-content"><div class="modal-header bg-primary text-white no-print"><h5>Student ID Card - '+s.FullName+'</h5><button class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="id-card-wrapper">';
+  h += '<div class="id-card-front"><div class="card-top-bar"></div><div class="card-header-section"><span class="card-badge">STUDENT ID</span><h6 class="school-name">'+(window.App.settings.schoolName||'School').toUpperCase()+'</h6><p class="school-motto">'+(window.App.settings.motto||'')+'</p></div>';
+  h += '<div class="card-body-section"><div class="photo-container"><img src="'+(s.ImageURL||'https://img.icons8.com/color/96/000000/user.png')+'"></div><h5 class="student-name">'+s.FullName+'</h5><div class="details-grid">';
+  h += '<div class="detail-item"><div class="detail-label">GR Number</div><div class="detail-value">'+s.GRNo+'</div></div><div class="detail-item"><div class="detail-label">Student ID</div><div class="detail-value">'+s.StudentID+'</div></div>';
+  h += '<div class="detail-item"><div class="detail-label">Class & Section</div><div class="detail-value">'+s.Class+' - '+s.Section+'</div></div><div class="detail-item"><div class="detail-label">Roll Number</div><div class="detail-value">'+s.RollNo+'</div></div>';
+  h += '<div class="detail-item"><div class="detail-label">House</div><div class="detail-value" style="color:'+(s.House==='Blue'?'#2196F3':s.House==='Green'?'#4CAF50':s.House==='Red'?'#f44336':'#FF9800')+';">'+s.House+'</div></div>';
+  h += '<div class="detail-item"><div class="detail-label">Blood Group</div><div class="detail-value">'+s.BloodGroup+'</div></div><div class="detail-item"><div class="detail-label">Father Name</div><div class="detail-value">'+s.FatherName+'</div></div>';
+  h += '<div class="detail-item"><div class="detail-label">Phone</div><div class="detail-value">'+s.Phone+'</div></div></div></div>';
+  h += '<div class="card-footer-section"><span>'+(window.App.settings.phone||'')+'</span><span class="qr-section" id="qrStuFront"></span></div></div>';
+  h += '<div class="id-card-back"><div class="card-top-bar"></div><div class="back-content"><h5><i class="bi bi-shield-check me-2"></i>'+(window.App.settings.schoolName||'')+'</h5><p style="color:#1a237e;font-weight:600;">'+(window.App.settings.motto||'')+'</p><div class="emergency-section"><h6>Emergency Contacts</h6><p><strong>Father:</strong> '+(s.FatherPhone||s.Phone||'N/A')+'</p><p><strong>Mother:</strong> '+(s.MotherPhone||'N/A')+'</p><p><strong>Emergency:</strong> '+(s.EmergencyContact||'N/A')+'</p></div><div class="terms-section">This card is property of '+(window.App.settings.schoolName||'School')+'.</div><p class="mt-3"><strong>Address:</strong> '+(window.App.settings.address||'')+'</p></div><div class="back-footer">'+(window.App.settings.email||'')+' | '+(window.App.settings.website||'')+'</div></div>';
+  h += '</div></div><div class="modal-footer no-print"><button class="btn btn-primary" onclick="window.print()">Print Both Sides</button>';
+  if (s.WhatsApp) h += '<a href="https://wa.me/'+s.WhatsApp.replace(/[^0-9]/g,'')+'?text=Student+ID+Card" target="_blank" class="btn btn-success">WhatsApp</a>';
+  h += '</div></div></div></div>';
+  $('#modalContainer').innerHTML = h; new bootstrap.Modal(document.getElementById('idModal')).show();
+  setTimeout(function(){ var q = $('#qrStuFront'); if(q && typeof QRCode !== 'undefined'){ q.innerHTML = ''; new QRCode(q,{text:qrData,width:55,height:55}); } },500);
+};
+
+// ==================== TEACHERS ====================
+async function renderTeachers() {
+  var p = window.Pagination.teachers;
+  var allTeachers = window.App.teachers.length > 0 ? window.App.teachers : (await callGS('getTeachers') || []);
+  if (window.App.teachers.length === 0) window.App.teachers = allTeachers;
+  var search = $('#tchSearch') ? $('#tchSearch').value.toLowerCase() : '';
+  var filtered = allTeachers; if (search) filtered = filtered.filter(function(t) { return (t.Name||'').toLowerCase().includes(search) || (t.TeacherID||'').toLowerCase().includes(search); });
+  p.total = filtered.length; var totalPages = Math.ceil(p.total / PAGE_LIMIT);
+  var start = (p.page - 1) * PAGE_LIMIT; var teachers = filtered.slice(start, start + PAGE_LIMIT);
+  var h = '<div class="d-flex justify-content-between mb-3"><h4>Teachers ('+p.total+')</h4><div class="d-flex gap-2"><input id="tchSearch" class="form-control" placeholder="Search..." value="'+(search||'')+'" oninput="window.searchTeachers()"><button class="btn btn-accent" onclick="window.showTeacherForm()">Hire Teacher</button></div></div>';
+  h += '<div class="card"><table class="table"><thead><tr><th>ID</th><th>Name</th><th>Subjects</th><th>Salary</th><th>Actions</th></tr></thead><tbody>';
+  if(teachers.length===0) h += '<tr><td colspan="5" class="text-center py-3">No teachers found</td></tr>';
+  else teachers.forEach(function(t){ h += '<tr><td><span class="student-id-badge">'+t.TeacherID+'</span></td><td>'+t.Name+'</td><td>'+t.Subjects+'</td><td>PKR '+(t.MonthlyPackage||0)+'</td><td><button class="btn btn-sm btn-info" onclick="window.editTeacher(\''+t.TeacherID+'\')"><i class="bi bi-pencil"></i></button></td></tr>'; });
+  h += '</tbody></table></div>' + paginationHTML('teachers',p.page,totalPages,'window.goToTeachersPage');
+  return h;
+}
+window.searchTeachers = function(){ window.Pagination.teachers.page=1; navTo('teachers'); };
+window.goToTeachersPage = function(page){ window.Pagination.teachers.page=page; navTo('teachers'); };
+
+window.showTeacherForm = function(tid) {
+  var t = tid ? window.App.teachers.find(function(x){return x.TeacherID===tid}) : null;
+  var h = '<div class="modal fade" id="tchModal"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header bg-accent text-white"><h5>'+(t?'Edit':'Hire')+' Teacher</h5><button class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div><div class="modal-body"><form id="tchForm" class="row g-3">';
+  h += '<div class="col-md-6"><label>Name *</label><input class="form-control" name="name" value="'+(t?t.Name||'':'')+'" required></div>';
+  h += '<div class="col-md-6"><label>Qualification</label><input class="form-control" name="qualification" value="'+(t?t.Qualification||'':'')+'"></div>';
+  h += '<div class="col-md-6"><label>Subjects</label><input class="form-control" name="subjects" value="'+(t?t.Subjects||'':'')+'"></div>';
+  h += '<div class="col-md-3"><label>Monthly Package</label><input type="number" class="form-control" name="monthlyPackage" value="'+(t?t.MonthlyPackage||0:0)+'"></div>';
+  h += '<div class="col-md-3"><label>Phone</label><input class="form-control" name="phone" value="'+(t?t.Phone||'':'')+'"></div>';
+  h += '<input type="hidden" name="teacherId" value="'+(t?t.TeacherID:'')+'">';
+  h += '</form></div><div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-accent" onclick="window.saveTeacher()">'+(t?'Update':'Hire')+'</button></div></div></div></div>';
+  var mc = $('#modalContainer'); if(mc){ mc.innerHTML = h; new bootstrap.Modal(document.getElementById('tchModal')).show(); }
+};
+window.saveTeacher = async function() {
+  var f = document.getElementById('tchForm'); if(!f) return; var fd = new FormData(f), d = {}; fd.forEach(function(v,k){d[k]=v;});
+  var tid = d.teacherId; delete d.teacherId;
+  showLoading(); var res = tid ? await callGS('updateTeacher', tid, d) : await callGS('addTeacher', d); hideLoading();
+  if(res&&res.success){ showToast(tid?'Updated!':'Hired!','success'); var modal = bootstrap.Modal.getInstance(document.getElementById('tchModal')); if(modal) modal.hide(); navTo('teachers'); }
+};
+window.editTeacher = function(tid){ window.showTeacherForm(tid); };
+
+// ==================== CLASSES ====================
+function renderClasses() {
+  var classes = ['Play Group','Nursery','Prep','Class 1','Class 2','Class 3','Class 4','Class 5','Class 6','Class 7','Class 8','Class 9','Class 10','Class 11','Class 12'];
+  var colors = ['#1a237e','#0d47a1','#01579b','#004d40','#1b5e20','#33691e','#e65100','#bf360c','#4a148c','#311b92','#880e4f','#b71c1c','#263238','#37474f','#212121'];
+  var h = '<h4><i class="bi bi-grid-3x3-gap me-2"></i>Class Management</h4><div class="row g-3 mt-2">';
+  classes.forEach(function(c,i){ var cnt = window.App.students.filter(function(s){return s.Class===c;}).length; h += '<div class="col-md-3 col-6"><div class="card text-white text-center p-3" style="background:'+colors[i]+';cursor:pointer;"><h5>'+c+'</h5><h2>'+cnt+'</h2><small>Students</small></div></div>'; });
+  h += '</div>'; return h;
+}
+
+// ==================== FEES (PAGINATED) ====================
+async function renderFees() {
+  var p = window.Pagination.fees;
+  var allStudents = window.App.students.length > 0 ? window.App.students : (await callGS('getStudents') || []);
+  if (window.App.students.length === 0) window.App.students = allStudents;
+  var allFees = await callGS('getAllFeeHistory') || []; window.App.feeHistory = allFees;
+  var search = $('#feeSearch') ? $('#feeSearch').value.toLowerCase() : '';
+  var classFilter = $('#feeClassFilter') ? $('#feeClassFilter').value : '';
+  var filtered = allStudents;
+  if (search) filtered = filtered.filter(function(s) { return (s.FullName||'').toLowerCase().includes(search) || (s.StudentID||'').toLowerCase().includes(search) || (s.GRNo||'').toLowerCase().includes(search); });
+  if (classFilter) filtered = filtered.filter(function(s) { return s.Class === classFilter; });
+  p.total = filtered.length; var totalPages = Math.ceil(p.total / PAGE_LIMIT);
+  var start = (p.page - 1) * PAGE_LIMIT; var students = filtered.slice(start, start + PAGE_LIMIT);
+  var classes = ['Play Group','Nursery','Prep','Class 1','Class 2','Class 3','Class 4','Class 5','Class 6','Class 7','Class 8','Class 9','Class 10','Class 11','Class 12'];
+  var h = '<div class="row g-3 mb-4"><div class="col-md-4"><div class="fee-summary-card" style="background:linear-gradient(135deg,#f44336,#e53935);"><h3>PKR '+students.reduce(function(s,x){return s+parseFloat(x.Fee||0);},0).toLocaleString()+'</h3><small>Outstanding (Page)</small></div></div><div class="col-md-4"><div class="fee-summary-card" style="background:linear-gradient(135deg,#4caf50,#43a047);"><h3>PKR '+allFees.reduce(function(s,x){return s+parseFloat(x.Amount||0);},0).toLocaleString()+'</h3><small>Total Collected</small></div></div><div class="col-md-4"><div class="fee-summary-card" style="background:linear-gradient(135deg,#2196f3,#1e88e5);"><h3>'+allFees.length+'</h3><small>Payments</small></div></div></div>';
+  h += '<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2"><h4>Fee Management</h4><div class="d-flex gap-2"><input type="text" id="feeSearch" class="form-control" placeholder="Search..." value="'+(search||'')+'" oninput="window.searchFees()" style="width:200px;"><select class="form-select" id="feeClassFilter" onchange="window.searchFees()" style="width:150px;"><option value="">All Classes</option>'+classes.map(function(c){return '<option '+(c===classFilter?'selected':'')+'>'+c+'</option>';}).join('')+'</select><button class="btn btn-primary" onclick="window.showFeeForm()">Collect Fee</button></div></div>';
+  h += '<div class="card"><table class="table"><thead><tr><th>Student ID</th><th>GR No</th><th>Name</th><th>Father</th><th>Class</th><th>Section</th><th>Fee</th><th>Status</th><th>Action</th></tr></thead><tbody>';
+  if(students.length===0) h += '<tr><td colspan="9" class="text-center py-3">No students found</td></tr>';
+  else students.forEach(function(s){ var paid = allFees.filter(function(f){return f.StudentID===s.StudentID;}).reduce(function(sum,f){return sum+parseFloat(f.Amount||0);},0); var fee = parseFloat(s.Fee||0); var status = paid>=fee&&fee>0?'<span class="badge-paid">Paid</span>':(paid>0?'<span class="badge-partial">Partial</span>':'<span class="badge-unpaid">Unpaid</span>'); h += '<tr><td><span class="student-id-badge">'+s.StudentID+'</span></td><td>'+s.GRNo+'</td><td><strong>'+s.FullName+'</strong></td><td>'+s.FatherName+'</td><td>'+s.Class+'</td><td>'+s.Section+'</td><td>PKR '+fee.toLocaleString()+'</td><td>'+status+'</td><td><button class="btn btn-sm btn-success" onclick="window.showFeeForm(\''+s.StudentID+'\')">Collect</button></td></tr>'; });
+  h += '</tbody></table></div>' + paginationHTML('fees',p.page,totalPages,'window.goToFeesPage');
+  return h;
+}
+window.searchFees = function(){ window.Pagination.fees.page=1; navTo('fees'); };
+window.goToFeesPage = function(page){ window.Pagination.fees.page=page; navTo('fees'); };
+window.showFeeForm = function(sid) {
+  var sel = sid ? window.App.students.find(function(s){return s.StudentID===sid}) : null;
+  var h = '<div class="modal fade" id="feeModal"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header bg-success text-white"><h5>Collect Fee Payment</h5><button class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div><div class="modal-body"><form id="feeForm"><div class="mb-4"><label class="form-label fw-bold">Select Student</label><div style="max-height:300px;overflow-y:auto;border:1px solid #ddd;border-radius:12px;padding:10px;">';
+  window.App.students.forEach(function(s){ var isSel = sid===s.StudentID; h += '<div class="student-select-item'+(isSel?' selected':'')+'" onclick="window.selectFeeStudent(this,\''+s.StudentID+'\')"><div><strong>'+s.FullName+'</strong><br><small><span class="student-id-badge me-2">'+s.StudentID+'</span>GR: '+s.GRNo+' | Class: '+s.Class+' - '+s.Section+'</small></div><div class="text-end"><div style="font-weight:700;">PKR '+(parseFloat(s.Fee||0).toLocaleString())+'</div><small>Outstanding</small></div><input type="radio" name="studentId" value="'+s.StudentID+'" '+(isSel?'checked':'')+' style="display:none;"></div>'; });
+  h += '</div></div>'; if(sel) h += '<div class="alert alert-info"><strong>Selected:</strong> '+sel.FullName+' ('+sel.StudentID+') | <strong>Outstanding:</strong> PKR '+(parseFloat(sel.Fee||0).toLocaleString())+'</div>';
+  h += '<div class="row g-3"><div class="col-md-6"><label>Amount (PKR) *</label><input type="number" class="form-control form-control-lg" name="amount" placeholder="Enter amount" required></div><div class="col-md-6"><label>Month</label><input type="month" class="form-control form-control-lg" name="month"></div></div></form></div><div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-success btn-lg" onclick="window.saveFeePayment()">Collect Payment</button></div></div></div></div>';
+  var mc = $('#modalContainer'); if(mc){ mc.innerHTML = h; new bootstrap.Modal(document.getElementById('feeModal')).show(); }
+};
+window.selectFeeStudent = function(el,sid){ document.querySelectorAll('.student-select-item').forEach(function(e){e.classList.remove('selected');}); el.classList.add('selected'); var r = el.querySelector('input[type="radio"]'); if(r) r.checked = true; };
+window.saveFeePayment = async function(){ var f=document.getElementById('feeForm'); if(!f) return; var fd=new FormData(f),d={}; fd.forEach(function(v,k){d[k]=v;}); if(!d.studentId) return showToast('Select student','warning'); if(!d.amount||parseFloat(d.amount)<=0) return showToast('Enter valid amount','warning'); showLoading(); var res=await callGS('addFeePayment', d.studentId, parseFloat(d.amount), d.month); hideLoading(); if(res&&res.success){ showToast('Fee collected!','success'); var modal=bootstrap.Modal.getInstance(document.getElementById('feeModal')); if(modal) modal.hide(); navTo('fees'); } };
+
+// ==================== SALARY (PAGINATED) ====================
+async function renderSalary() {
+  var p=window.Pagination.salary;
+  var allTeachers = window.App.teachers.length > 0 ? window.App.teachers : (await callGS('getTeachers') || []);
+  if (window.App.teachers.length === 0) window.App.teachers = allTeachers;
+  var search=$('#salSearch')?$('#salSearch').value.toLowerCase():'';
+  var filtered = allTeachers;
+  if(search) filtered = filtered.filter(function(t){ return (t.Name||'').toLowerCase().includes(search) || (t.TeacherID||'').toLowerCase().includes(search); });
+  p.total=filtered.length; var totalPages=Math.ceil(p.total/PAGE_LIMIT);
+  var start=(p.page-1)*PAGE_LIMIT; var teachers=filtered.slice(start,start+PAGE_LIMIT);
+  var h='<div class="d-flex justify-content-between mb-3"><h4>Salary ('+p.total+')</h4><input id="salSearch" class="form-control" style="width:250px;" placeholder="Search..." value="'+(search||'')+'" oninput="window.searchSalary()"></div>';
+  h+='<div class="card"><table class="table"><thead><tr><th>ID</th><th>Name</th><th>Salary</th><th>Action</th></tr></thead><tbody>';
+  if(teachers.length===0) h+='<tr><td colspan="4" class="text-center py-3">No teachers found</td></tr>';
+  else teachers.forEach(function(t){ h+='<tr><td><span class="student-id-badge">'+t.TeacherID+'</span></td><td>'+t.Name+'</td><td>PKR '+(t.MonthlyPackage||0)+'</td><td><button class="btn btn-sm btn-success" onclick="window.showSalaryForm(\''+t.TeacherID+'\')">Pay</button></td></tr>'; });
+  h+='</tbody></table></div>'+paginationHTML('salary',p.page,totalPages,'window.goToSalaryPage');
+  return h;
+}
+window.searchSalary=function(){window.Pagination.salary.page=1;navTo('salary');};
+window.goToSalaryPage=function(page){window.Pagination.salary.page=page;navTo('salary');};
+window.showSalaryForm=function(tid){var h='<div class="modal fade" id="salModal"><div class="modal-dialog"><div class="modal-content"><div class="modal-header"><h5>Process Salary</h5></div><div class="modal-body"><form id="salForm"><div class="mb-3"><label>Teacher</label><select class="form-select" name="teacherId">'+window.App.teachers.map(function(t){return '<option value="'+t.TeacherID+'" '+(tid===t.TeacherID?'selected':'')+'>'+t.Name+'</option>';}).join('')+'</select></div><div class="mb-3"><label>Month</label><input type="month" class="form-control" name="month"></div><div class="mb-3"><label>Amount</label><input type="number" class="form-control" name="amount" required></div></form></div><div class="modal-footer"><button class="btn btn-primary" onclick="window.saveSalary()">Save</button></div></div></div></div>';var mc=$('#modalContainer');if(mc){mc.innerHTML=h;new bootstrap.Modal(document.getElementById('salModal')).show();}};
+window.saveSalary=async function(){var f=document.getElementById('salForm');if(!f)return;var fd=new FormData(f),d={};fd.forEach(function(v,k){d[k]=v;});showLoading();var res=await callGS('addSalaryPayment', d.teacherId, d.month, parseFloat(d.amount), 0, 0);hideLoading();if(res&&res.success){showToast('Salary paid!','success');navTo('salary');}};
+
+// ==================== EXPENSES (PAGINATED) ====================
+async function renderExpenses() {
+  var p=window.Pagination.expenses;
+  var allExpenses = await callGS('getExpenses') || []; window.App.expenses = allExpenses;
+  p.total=allExpenses.length; var totalPages=Math.ceil(p.total/PAGE_LIMIT);
+  var start=(p.page-1)*PAGE_LIMIT; var expenses=allExpenses.slice(start,start+PAGE_LIMIT);
+  var cats = await callGS('getExpenseCategories') || [];
+  var today=new Date().toISOString().split('T')[0];
+  var h='<div class="d-flex justify-content-between mb-3"><h4>Expenses ('+p.total+')</h4><button class="btn btn-danger" onclick="window.showExpenseForm()">Add Expense</button></div>';
+  h+='<div class="card mb-3"><div class="card-header">Quick Add</div><div class="card-body"><form id="quickExpForm" class="row g-2"><div class="col-md-2"><input type="date" class="form-control" name="date" value="'+today+'"></div><div class="col-md-2"><select class="form-select" name="category">'+cats.map(function(c){return '<option>'+c+'</option>';}).join('')+'</select></div><div class="col-md-3"><input class="form-control" name="description" placeholder="Description" required></div><div class="col-md-2"><input type="number" class="form-control" name="amount" placeholder="Amount" required></div><div class="col-md-1"><button type="button" class="btn btn-danger w-100" onclick="window.quickAddExpense()"><i class="bi bi-plus-lg"></i></button></div></form></div></div>';
+  h+='<div class="card"><table class="table"><thead><tr><th>ID</th><th>Date</th><th>Category</th><th>Description</th><th>Amount</th><th>Actions</th></tr></thead><tbody>';
+  if(expenses.length===0) h+='<tr><td colspan="6" class="text-center py-3">No expenses found</td></tr>';
+  else expenses.forEach(function(e){ h+='<tr><td>'+e.ExpenseID+'</td><td>'+new Date(e.Date).toLocaleDateString()+'</td><td>'+e.Category+'</td><td>'+e.Description+'</td><td>PKR '+(parseFloat(e.Amount||0).toLocaleString())+'</td><td><button class="btn btn-sm btn-info me-1" onclick="window.editExpense(\''+e.ExpenseID+'\')"><i class="bi bi-pencil"></i></button><button class="btn btn-sm btn-danger" onclick="window.deleteExpenseConfirm(\''+e.ExpenseID+'\')"><i class="bi bi-trash"></i></button></td></tr>'; });
+  h+='</tbody></table></div>'+paginationHTML('expenses',p.page,totalPages,'window.goToExpensesPage');
+  return h;
+}
+window.goToExpensesPage=function(page){window.Pagination.expenses.page=page;navTo('expenses');};
+window.showExpenseForm=function(eid){var e=eid?window.App.expenses.find(function(x){return x.ExpenseID===eid}):null;var cats=['Salary','Rent','Utilities','Stationery','Books','Maintenance','Transport','Food','Events','Marketing','Software','Internet','Phone','Office','Cleaning','Security','General','Other'];var h='<div class="modal fade" id="expModal"><div class="modal-dialog"><div class="modal-content"><div class="modal-header bg-danger text-white"><h5>'+(e?'Edit':'Add')+' Expense</h5></div><div class="modal-body"><form id="expForm" class="row g-3"><div class="col-md-6"><label>Date</label><input type="date" class="form-control" name="date" value="'+(e?new Date(e.Date).toISOString().split('T')[0]:new Date().toISOString().split('T')[0])+'"></div><div class="col-md-6"><label>Category</label><select class="form-select" name="category">'+cats.map(function(c){return '<option '+(e&&e.Category===c?'selected':'')+'>'+c+'</option>';}).join('')+'</select></div><div class="col-12"><label>Description</label><input class="form-control" name="description" value="'+(e?e.Description||'':'')+'" required></div><div class="col-md-6"><label>Amount</label><input type="number" class="form-control" name="amount" value="'+(e?e.Amount||0:'')+'" required></div><input type="hidden" name="expenseId" value="'+(e?e.ExpenseID:'')+'"></form></div><div class="modal-footer"><button class="btn btn-danger" onclick="window.saveExpense()">'+(e?'Update':'Add')+'</button></div></div></div></div>';var mc=$('#modalContainer');if(mc){mc.innerHTML=h;new bootstrap.Modal(document.getElementById('expModal')).show();}};
+window.quickAddExpense=async function(){var f=document.getElementById('quickExpForm');if(!f)return;var fd=new FormData(f),d={};fd.forEach(function(v,k){d[k]=v;});if(!d.description||!d.amount)return showToast('Required','warning');showLoading();var res=await callGS('addExpense',d);hideLoading();if(res&&res.success){showToast('Added!','success');f.reset();navTo('expenses');}};
+window.saveExpense=async function(){var f=document.getElementById('expForm');if(!f)return;var fd=new FormData(f),d={};fd.forEach(function(v,k){d[k]=v;});var eid=d.expenseId;delete d.expenseId;showLoading();var res=eid?await callGS('updateExpense',eid,d):await callGS('addExpense',d);hideLoading();if(res&&res.success){showToast(eid?'Updated!':'Added!','success');var modal=bootstrap.Modal.getInstance(document.getElementById('expModal'));if(modal)modal.hide();navTo('expenses');}};
+window.editExpense=function(eid){window.showExpenseForm(eid);};
+window.deleteExpenseConfirm=async function(eid){if(!confirm('Delete?'))return;showLoading();await callGS('deleteExpense',eid);hideLoading();showToast('Deleted!','warning');navTo('expenses');};
+
+// ==================== REPORTS ====================
+async function renderReports() {
+  var now=new Date(),rpt=await callGS('getFinancialReport',now.getMonth()+1,now.getFullYear());
+  if(!rpt||!rpt.success)return'<div class="alert alert-warning">No data</div>'; window.App.currentReport=rpt;
+  var h='<div class="d-flex justify-content-between mb-3 no-print"><h4>Financial Report</h4><div class="d-flex gap-2"><select class="form-select" id="reportMonth" onchange="loadReport()"><option value="0">All Months</option>';
+  for(var m=1;m<=12;m++)h+='<option value="'+m+'" '+(m===now.getMonth()+1?'selected':'')+'>'+new Date(2024,m-1).toLocaleString('default',{month:'long'})+'</option>';
+  h+='</select><select class="form-select" id="reportYear" onchange="loadReport()">';
+  for(var y=now.getFullYear()-5;y<=now.getFullYear()+1;y++)h+='<option value="'+y+'" '+(y===now.getFullYear()?'selected':'')+'>'+y+'</option>';
+  h+='</select><button class="btn btn-primary" onclick="loadReport()">Filter</button><button class="btn btn-success" onclick="shareReportWA()">WhatsApp</button><button class="btn btn-info" onclick="window.print()">Print</button></div></div>';
+  h+='<div class="row g-3 mb-4"><div class="col-md-4"><div class="stat-card" style="background:#2e7d32;"><h5>Income</h5><h2>PKR '+rpt.totalIncome.toLocaleString()+'</h2></div></div><div class="col-md-4"><div class="stat-card" style="background:#c62828;"><h5>Expenses</h5><h2>PKR '+rpt.totalExpenses.toLocaleString()+'</h2></div></div><div class="col-md-4"><div class="stat-card" style="background:#1565c0;"><h5>Profit</h5><h2>PKR '+rpt.profit.toLocaleString()+'</h2></div></div></div>';
+  if(Object.keys(rpt.expensesByCategory).length>0){h+='<div class="card mb-3"><div class="card-header">Expense by Category</div><div class="card-body"><table class="table"><tbody>';Object.entries(rpt.expensesByCategory).sort(function(a,b){return b[1]-a[1];}).forEach(function(e){h+='<tr><td>'+e[0]+'</td><td>PKR '+e[1].toLocaleString()+'</td></tr>';});h+='</tbody></table></div></div>';}
+  return h;
+}
+async function loadReport(){var m=parseInt($('#reportMonth')?.value||0),y=parseInt($('#reportYear')?.value||new Date().getFullYear());showLoading();var rpt=await callGS('getFinancialReport',m||null,y||null);hideLoading();if(rpt&&rpt.success){window.App.currentReport=rpt;navTo('reports');}}
+function shareReportWA(){var r=window.App.currentReport;if(!r)return;var msg='*Report*\nIncome: PKR '+r.totalIncome.toLocaleString()+'\nExpenses: PKR '+r.totalExpenses.toLocaleString()+'\nProfit: PKR '+r.profit.toLocaleString();var num=prompt('WhatsApp:','');if(num)window.open('https://wa.me/'+num.replace(/[^0-9]/g,'')+'?text='+encodeURIComponent(msg),'_blank');}
+
+// ==================== EXAM REGISTRATIONS (PAGINATED) ====================
+async function renderExams() {
+  var p=window.Pagination.exams;
+  var allRegs = await callGS('getExamRegistrations') || [];
+  var et=$('#examTypeFilter')?$('#examTypeFilter').value:'', ec=$('#examClassFilter')?$('#examClassFilter').value:'', sq=$('#examSearchStudent')?$('#examSearchStudent').value.toLowerCase():'';
+  var filtered = allRegs;
+  if(et) filtered = filtered.filter(function(r){return r.ExamType===et;});
+  if(ec) filtered = filtered.filter(function(r){return r.Class===ec;});
+  if(sq) filtered = filtered.filter(function(r){return (r.StudentName||'').toLowerCase().includes(sq)||(r.RegistrationID||'').toLowerCase().includes(sq)||(r.StudentID||'').toLowerCase().includes(sq);});
+  p.total=filtered.length; var totalPages=Math.ceil(p.total/PAGE_LIMIT);
+  var start=(p.page-1)*PAGE_LIMIT; var regs=filtered.slice(start,start+PAGE_LIMIT);
+  var examTypes = await callGS('getExamTypes') || [];
+  var h='<div class="d-flex justify-content-between mb-3"><h4>Exam Registration ('+p.total+')</h4><button class="btn btn-primary" onclick="window.showExamRegForm()">Register Student</button></div>';
+  h+='<div class="card mb-3"><div class="card-header">Filters</div><div class="card-body"><div class="row g-2"><div class="col-md-3"><select class="form-select" id="examTypeFilter" onchange="window.searchExams()"><option value="">All Types</option>'+examTypes.map(function(e){return'<option '+(e===et?'selected':'')+'>'+e+'</option>';}).join('')+'</select></div><div class="col-md-3"><input class="form-control" id="examClassFilter" placeholder="Filter by Class" value="'+(ec||'')+'" oninput="window.searchExams()"></div><div class="col-md-3"><input class="form-control" id="examSearchStudent" placeholder="Search by Name/ID/Reg ID..." value="'+(sq||'')+'" oninput="window.searchExams()"></div><div class="col-md-3"><button class="btn btn-success btn-sm" onclick="window.print()">Print</button><button class="btn btn-info btn-sm ms-1" onclick="window.shareExamListWA()">Share</button></div></div></div></div>';
+  h+='<div class="card"><table class="table table-hover" id="examTable"><thead><tr><th>Reg ID</th><th>Roll No</th><th>Student</th><th>Class</th><th>Section</th><th>Exam Type</th><th>Year</th><th>Fee Status</th><th>Actions</th></tr></thead><tbody>';
+  if(regs.length===0)h+='<tr><td colspan="9" class="text-center py-3">No exam registrations found</td></tr>';
+  else regs.forEach(function(r){ var student = window.App.students.find(function(s){return s.StudentID===r.StudentID;}); var rollNo = student ? student.RollNo : 'N/A'; h+='<tr><td><span class="student-id-badge">'+r.RegistrationID+'</span></td><td><strong>'+rollNo+'</strong></td><td><strong>'+r.StudentName+'</strong><br><small>ID: '+r.StudentID+'</small></td><td>'+(r.Class||'')+'</td><td>'+(r.Section||'')+'</td><td><span class="badge bg-primary">'+r.ExamType+'</span></td><td>'+r.ExamYear+'</td><td><span class="badge '+(r.FeeStatus==='Cleared'?'bg-success':r.FeeStatus==='Pending'?'bg-warning':'bg-info')+'">'+r.FeeStatus+'</span></td><td><div class="btn-group btn-group-sm"><button class="btn btn-info" onclick="window.showExamIDCard(\''+r.RegistrationID+'\')" title="Exam ID Card"><i class="bi bi-credit-card-2-front"></i></button><button class="btn btn-danger" onclick="window.delExamReg(\''+r.RegistrationID+'\')" title="Delete"><i class="bi bi-trash"></i></button><button class="btn btn-success" onclick="window.shareExamRegWA(\''+r.RegistrationID+'\')" title="Share"><i class="bi bi-whatsapp"></i></button></div></td></tr>'; });
+  h+='</tbody></table></div>'+paginationHTML('exams',p.page,totalPages,'window.goToExamsPage');
+  return h;
+}
+window.searchExams=function(){window.Pagination.exams.page=1;navTo('exams');};
+window.goToExamsPage=function(page){window.Pagination.exams.page=page;navTo('exams');};
+window.delExamReg=async function(rid){if(!confirm('Delete?'))return;showLoading();await callGS('deleteExamRegistration',rid);hideLoading();showToast('Deleted!','warning');navTo('exams');};
+window.shareExamRegWA=function(rid){var num=prompt('WhatsApp:','');if(num)window.open('https://wa.me/'+num.replace(/[^0-9]/g,'')+'?text=Exam+Reg:'+rid,'_blank');};
+window.shareExamListWA=function(){var rows=document.querySelectorAll('#examTable tbody tr:not([style*="display: none"])');var msg='*Exam List*\n\n';rows.forEach(function(r){msg+=r.cells[2].textContent+' | '+r.cells[5].textContent+'\n';});var num=prompt('WhatsApp:','');if(num)window.open('https://wa.me/'+num.replace(/[^0-9]/g,'')+'?text='+encodeURIComponent(msg),'_blank');};
+
+// ==================== EXAM REGISTRATION FORM ====================
+window.showExamRegForm = function() {
+  var examTypes = ['Annual Examination','Supplementary Examination','Mid-Term Examination','Term Examination'];
+  var defaultSubjects = ['English','Urdu','Mathematics','Science','Islamiyat','Social Studies','Computer Science','Physics','Chemistry','Biology','History','Geography'];
+  var h = '<div class="modal fade" id="examRegModal"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header bg-primary text-white"><h5>Exam Registration</h5><button class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div><div class="modal-body"><form id="examRegForm" class="row g-3">';
+  h += '<div class="col-12"><h6 class="text-primary border-bottom pb-2">Search & Select Student</h6></div>';
+  h += '<div class="col-md-4"><label>Search by Name</label><input class="form-control" id="examStudentSearchName" placeholder="Student name..." oninput="window.filterExamStudentList()"></div>';
+  h += '<div class="col-md-4"><label>Search by ID</label><input class="form-control" id="examStudentSearchID" placeholder="Student ID..." oninput="window.filterExamStudentList()"></div>';
+  h += '<div class="col-md-4"><label>Filter by Class</label><select class="form-select" id="examStudentSearchClass" onchange="window.filterExamStudentList()"><option value="">All Classes</option>';
+  var classes = ['Play Group','Nursery','Prep','Class 1','Class 2','Class 3','Class 4','Class 5','Class 6','Class 7','Class 8','Class 9','Class 10','Class 11','Class 12'];
+  classes.forEach(function(c){h+='<option value="'+c+'">'+c+'</option>';});
+  h += '</select></div><div class="col-12"><div style="max-height:250px;overflow-y:auto;border:1px solid #ddd;border-radius:10px;" id="examStudentListContainer">';
+  window.App.students.forEach(function(s){h+='<div class="exam-student-item p-2 border-bottom" data-name="'+s.FullName.toLowerCase()+'" data-id="'+s.StudentID.toLowerCase()+'" data-class="'+s.Class+'"><label class="d-flex align-items-center w-100" style="cursor:pointer;"><input type="radio" name="studentId" value="'+s.StudentID+'" class="me-2" onchange="window.autoFillExamRollNo()"><div><strong>'+s.FullName+'</strong> <span class="student-id-badge ms-2">'+s.StudentID+'</span><br><small>Class: '+s.Class+' - '+s.Section+' | Roll: '+s.RollNo+' | GR: '+s.GRNo+'</small></div></label></div>';});
+  h += '</div></div>';
+  h += '<div class="col-md-6 mt-3"><label>Auto Roll Number for Exam</label><input class="form-control" id="examAutoRollNo" readonly placeholder="Select student to auto-generate"><small class="text-muted">Format: CLASS-ROLLNO (auto-generated)</small></div>';
+  h += '<div class="col-md-3 mt-3"><label>Exam Type *</label><select class="form-select" name="examType" required>'+examTypes.map(function(e){return'<option>'+e+'</option>';}).join('')+'</select></div>';
+  h += '<div class="col-md-3 mt-3"><label>Exam Year *</label><input class="form-control" name="examYear" value="'+new Date().getFullYear()+'" required></div>';
+  h += '<div class="col-12 mt-3"><h6 class="text-primary border-bottom pb-2">Select Subjects</h6><div class="row g-2" id="examSubjectsContainer">';
+  defaultSubjects.forEach(function(s){h+='<div class="col-md-3 col-6"><div class="form-check"><input class="form-check-input" type="checkbox" name="subjects" value="'+s+'" id="sub_'+s.replace(/\s/g,'_')+'"><label class="form-check-label" for="sub_'+s.replace(/\s/g,'_')+'">'+s+'</label></div></div>';});
+  h += '</div><div class="col-12 mt-2"><div class="input-group"><input type="text" class="form-control" id="customSubjectInput" placeholder="Enter custom subject..."><button type="button" class="btn btn-outline-primary" onclick="window.addCustomExamSubject()"><i class="bi bi-plus-lg"></i> Add Custom</button></div></div></div>';
+  h += '<div class="col-12 mt-3"><h6 class="text-primary border-bottom pb-2">Fee & Permission</h6></div>';
+  h += '<div class="col-md-6"><label>Fee Status</label><select class="form-select" name="feeStatus"><option value="Cleared">Cleared</option><option value="Pending">Pending</option><option value="Special Permission">Special Permission</option></select></div>';
+  h += '<div class="col-md-6"><label>Permission By</label><input class="form-control" name="specialPermission" placeholder="Principal/Admin name"></div>';
+  h += '</form></div><div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary btn-lg" onclick="window.saveExamReg()">Register for Exam</button></div></div></div></div>';
+  $('#modalContainer').innerHTML = h; new bootstrap.Modal(document.getElementById('examRegModal')).show();
+};
+window.filterExamStudentList=function(){var nq=($('#examStudentSearchName')?.value||'').toLowerCase(),iq=($('#examStudentSearchID')?.value||'').toLowerCase(),cq=$('#examStudentSearchClass')?.value||'';document.querySelectorAll('.exam-student-item').forEach(function(item){item.style.display=(!nq||item.dataset.name.includes(nq))&&(!iq||item.dataset.id.includes(iq))&&(!cq||item.dataset.class===cq)?'':'none';});};
+window.autoFillExamRollNo=function(){var sr=document.querySelector('input[name="studentId"]:checked');if(sr){var s=window.App.students.find(function(x){return x.StudentID===sr.value;});if(s){var el=$('#examAutoRollNo');if(el)el.value=(s.Class?s.Class.replace(/\s/g,''):'CL')+'-'+(s.RollNo||'00');}}};
+window.addCustomExamSubject=function(){var input=$('#customSubjectInput');if(!input)return;var sn=input.value.trim();if(!sn){showToast('Enter subject name','warning');return;}var existing=document.querySelectorAll('#examSubjectsContainer input[type="checkbox"]');var exists=false;existing.forEach(function(cb){if(cb.value.toLowerCase()===sn.toLowerCase())exists=true;});if(exists){showToast('Already in list!','warning');input.value='';return;}var container=$('#examSubjectsContainer');if(!container)return;var div=document.createElement('div');div.className='col-md-3 col-6';var id='sub_custom_'+Date.now();div.innerHTML='<div class="form-check"><input class="form-check-input" type="checkbox" name="subjects" value="'+sn+'" id="'+id+'" checked><label class="form-check-label" for="'+id+'">'+sn+' <span class="badge bg-info">Custom</span></label></div>';container.appendChild(div);input.value='';showToast('Subject "'+sn+'" added!','success');};
+window.saveExamReg=async function(){var f=document.getElementById('examRegForm');if(!f)return;var fd=new FormData(f),d={subjects:[]};fd.forEach(function(v,k){if(k==='subjects'){d.subjects.push(v);}else{d[k]=v;}});if(!d.studentId){showToast('Select a student','warning');return;}if(!d.examType){showToast('Select exam type','warning');return;}if(!d.examYear){showToast('Enter exam year','warning');return;}if(d.subjects.length===0){showToast('Select at least one subject','warning');return;}showLoading();var res=await callGS('registerForExam',d.studentId,d.examType,d.examYear,d.subjects,d.feeStatus,d.specialPermission);hideLoading();if(res&&res.success){showToast('Registered! ID: '+res.registrationId,'success');bootstrap.Modal.getInstance(document.getElementById('examRegModal')).hide();navTo('exams');}};
+
+// ==================== EXAM ID CARD ====================
+window.showExamIDCard = function(regID) {
+  callGS('getExamRegistrations').then(function(allRegs){
+    var reg = allRegs.find(function(r){return r.RegistrationID===regID;});
+    if(!reg){showToast('Registration not found','danger');return;}
+    var student = window.App.students.find(function(s){return s.StudentID===reg.StudentID;});
+    var schoolName = window.App.settings.schoolName || 'School';
+    var rollNo = student ? student.RollNo : 'N/A';
+    var qrData = 'EXAM:'+reg.RegistrationID+'|'+reg.StudentName+'|'+reg.ExamType+'|'+schoolName;
+    var h = '<div class="modal fade" id="examIDModal"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header bg-info text-white no-print"><h5>Examination ID Card</h5><button class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div><div class="modal-body">';
+    h += '<div class="row mb-3 no-print"><div class="col-md-4"><label>Card Theme</label><select class="form-select" id="examCardTheme" onchange="window.changeExamCardTheme()"><option value="blue">Blue</option><option value="green">Green</option><option value="red">Red</option><option value="purple">Purple</option><option value="orange">Orange</option></select></div></div>';
+    h += '<div class="d-flex justify-content-center"><div class="exam-id-card" id="examCardFront" style="width:400px;border-radius:20px;overflow:hidden;box-shadow:0 15px 40px rgba(0,0,0,0.3);font-family:\'Segoe UI\',sans-serif;background:#fff;"><div class="exam-card-top-bar" style="height:8px;background:linear-gradient(90deg,#1565c0,#1e88e5,#1565c0);"></div><div class="exam-card-header" id="examCardHeader" style="background:linear-gradient(135deg,#1565c0,#1e88e5);padding:20px;text-align:center;color:#fff;position:relative;"><span style="position:absolute;top:10px;right:15px;background:#ff6f00;color:#fff;padding:4px 12px;border-radius:20px;font-size:0.7rem;font-weight:700;">EXAM CARD</span><h6 style="margin:0;font-size:1rem;font-weight:700;text-transform:uppercase;">'+schoolName+'</h6></div><div class="exam-card-body" style="padding:25px 20px;text-align:center;"><img src="'+(student?student.ImageURL||'https://img.icons8.com/color/96/000000/user.png':'https://img.icons8.com/color/96/000000/user.png')+'" style="width:80px;height:80px;border-radius:50%;border:4px solid #1565c0;object-fit:cover;margin-bottom:10px;"><h5 style="color:#1565c0;font-weight:700;margin:5px 0;">'+reg.StudentName+'</h5><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left;margin-top:15px;padding:15px;background:#f0f4ff;border-radius:12px;"><div><small style="color:#666;font-weight:600;">Reg ID</small><br><strong style="color:#1565c0;font-size:0.85rem;">'+reg.RegistrationID+'</strong></div><div><small style="color:#666;font-weight:600;">Roll No</small><br><strong style="color:#1565c0;font-size:0.85rem;">'+rollNo+'</strong></div><div><small style="color:#666;font-weight:600;">Student ID</small><br><strong style="color:#1565c0;font-size:0.85rem;">'+reg.StudentID+'</strong></div>'+(student?'<div><small style="color:#666;font-weight:600;">Class</small><br><strong style="color:#1565c0;font-size:0.85rem;">'+student.Class+' - '+student.Section+'</strong></div><div><small style="color:#666;font-weight:600;">GR No</small><br><strong style="color:#1565c0;font-size:0.85rem;">'+student.GRNo+'</strong></div>':'')+'<div><small style="color:#666;font-weight:600;">Exam Type</small><br><strong style="color:#1565c0;font-size:0.85rem;">'+reg.ExamType+'</strong></div><div><small style="color:#666;font-weight:600;">Exam Year</small><br><strong style="color:#1565c0;font-size:0.85rem;">'+reg.ExamYear+'</strong></div><div><small style="color:#666;font-weight:600;">Fee Status</small><br><strong style="color:'+(reg.FeeStatus==='Cleared'?'#2e7d32':'#e65100')+';font-size:0.85rem;">'+reg.FeeStatus+'</strong></div></div><div style="margin-top:10px;padding:10px;background:#fff;border-radius:8px;border:1px dashed #1565c0;"><small style="color:#666;font-weight:600;">Subjects</small><br><strong style="color:#333;font-size:0.8rem;">'+(reg.Subjects||'N/A')+'</strong></div></div><div class="exam-card-footer" id="examCardFooter" style="background:linear-gradient(135deg,#1565c0,#1e88e5);padding:12px 25px;text-align:center;color:#fff;font-size:0.75rem;display:flex;justify-content:space-between;align-items:center;"><span>'+(window.App.settings.phone||'')+'</span><span style="background:#fff;border-radius:8px;padding:3px;" id="qrExamCard"></span></div></div></div></div><div class="modal-footer no-print"><button class="btn btn-primary" onclick="window.print()">Print Card</button>'+(student&&student.WhatsApp?'<a href="https://wa.me/'+student.WhatsApp.replace(/[^0-9]/g,'')+'?text=Examination+ID+Card" target="_blank" class="btn btn-success">WhatsApp</a>':'<button class="btn btn-success" onclick="window.shareExamCardCustomWA(\''+reg.RegistrationID+'\')">WhatsApp</button>')+'</div></div></div></div>';
+    $('#modalContainer').innerHTML = h; new bootstrap.Modal(document.getElementById('examIDModal')).show();
+    setTimeout(function(){ var q = $('#qrExamCard'); if(q && typeof QRCode !== 'undefined'){ q.innerHTML = ''; new QRCode(q,{text:qrData,width:55,height:55}); } },500);
+  });
+};
+window.changeExamCardTheme=function(){var theme=$('#examCardTheme')?.value||'blue';var colors={blue:{header:'linear-gradient(135deg,#1565c0,#1e88e5)',footer:'linear-gradient(135deg,#1565c0,#1e88e5)',topBar:'linear-gradient(90deg,#1565c0,#1e88e5,#1565c0)',border:'#1565c0'},green:{header:'linear-gradient(135deg,#2e7d32,#43a047)',footer:'linear-gradient(135deg,#2e7d32,#43a047)',topBar:'linear-gradient(90deg,#2e7d32,#43a047,#2e7d32)',border:'#2e7d32'},red:{header:'linear-gradient(135deg,#c62828,#e53935)',footer:'linear-gradient(135deg,#c62828,#e53935)',topBar:'linear-gradient(90deg,#c62828,#e53935,#c62828)',border:'#c62828'},purple:{header:'linear-gradient(135deg,#6a1b9a,#8e24aa)',footer:'linear-gradient(135deg,#6a1b9a,#8e24aa)',topBar:'linear-gradient(90deg,#6a1b9a,#8e24aa,#6a1b9a)',border:'#6a1b9a'},orange:{header:'linear-gradient(135deg,#e65100,#ff8f00)',footer:'linear-gradient(135deg,#e65100,#ff8f00)',topBar:'linear-gradient(90deg,#e65100,#ff8f00,#e65100)',border:'#e65100'}};var c=colors[theme]||colors.blue;var hEl=$('#examCardHeader'),fEl=$('#examCardFooter'),tEl=document.querySelector('.exam-card-top-bar'),pEl=document.querySelector('.exam-card-body img'),nEl=document.querySelector('.exam-card-body h5');if(hEl)hEl.style.background=c.header;if(fEl)fEl.style.background=c.footer;if(tEl)tEl.style.background=c.topBar;if(pEl)pEl.style.borderColor=c.border;if(nEl)nEl.style.color=c.border;document.querySelectorAll('.exam-card-body strong').forEach(function(el){if(el.style.color!=='#2e7d32'&&el.style.color!=='#e65100')el.style.color=c.border;});var dEl=document.querySelector('.exam-card-body div[style*="dashed"]');if(dEl)dEl.style.borderColor=c.border;};
+
+// ==================== RESULT CARDS (PAGINATED) ====================
+async function renderResults() {
+  var p=window.Pagination.results;
+  var allResults = await callGS('getResultCards') || [];
+  p.total=allResults.length; var totalPages=Math.ceil(p.total/PAGE_LIMIT);
+  var start=(p.page-1)*PAGE_LIMIT; var results=allResults.slice(start,start+PAGE_LIMIT);
+  var h='<div class="d-flex justify-content-between mb-3"><h4>Result Cards ('+p.total+')</h4><button class="btn btn-primary" onclick="window.showResultForm()">Create Result Card</button></div>';
+  h+='<div class="card"><table class="table"><thead><tr><th>Result ID</th><th>Student</th><th>Class</th><th>Exam</th><th>Grade</th><th>%</th><th>Actions</th></tr></thead><tbody>';
+  if(results.length===0)h+='<tr><td colspan="7" class="text-center py-3">No result cards</td></tr>';
+  else results.forEach(function(r){h+='<tr><td>'+r.ResultID+'</td><td><strong>'+r.StudentName+'</strong></td><td>'+r.Class+'</td><td>'+r.ExamType+'</td><td>'+r.Grade+'</td><td>'+r.Percentage+'%</td><td><button class="btn btn-sm btn-danger me-1" onclick="window.delResultCard(\''+r.ResultID+'\')"><i class="bi bi-trash"></i></button><button class="btn btn-sm btn-success" onclick="window.shareResultWA(\''+r.ResultID+'\')"><i class="bi bi-whatsapp"></i></button></td></tr>';});
+  h+='</tbody></table></div>'+paginationHTML('results',p.page,totalPages,'window.goToResultsPage');
+  return h;
+}
+window.goToResultsPage=function(page){window.Pagination.results.page=page;navTo('results');};
+window.delResultCard=async function(rid){if(!confirm('Delete?'))return;showLoading();await callGS('deleteResultCard',rid);hideLoading();showToast('Deleted!','warning');navTo('results');};
+window.shareResultWA=function(rid){var num=prompt('WhatsApp:','');if(num)window.open('https://wa.me/'+num.replace(/[^0-9]/g,'')+'?text=Result+Card:'+rid,'_blank');};
+
+// ==================== RESULT CARD FORM (FIXED) ====================
+window.showResultForm = function() {
+  var subjects = ['English','Urdu','Mathematics','Science','Islamiyat','Social Studies','Computer Science','Physics','Chemistry','Biology','History','Geography'];
+  callGS('getExamRegistrations').then(function(regRes) {
+    var registrations = regRes || [];
+    var registeredStudentsMap = {};
+    registrations.forEach(function(reg) {
+      if (!registeredStudentsMap[reg.StudentID]) {
+        var student = window.App.students.find(function(s) { return s.StudentID === reg.StudentID; });
+        if (student) { registeredStudentsMap[reg.StudentID] = { student: student, registrationID: reg.RegistrationID, examType: reg.ExamType, examYear: reg.ExamYear, subjects: reg.Subjects, feeStatus: reg.FeeStatus }; }
+      }
+    });
+    var h = '<div class="modal fade" id="resModal"><div class="modal-dialog modal-xl"><div class="modal-content"><div class="modal-header bg-success text-white"><h5><i class="bi bi-award me-2"></i>Result Card</h5><button class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div><div class="modal-body"><form id="resForm" class="row g-3">';
+    h += '<div class="col-12"><h6 class="text-success border-bottom pb-2"><i class="bi bi-search me-2"></i>Search Registered Student</h6></div>';
+    h += '<div class="col-md-3"><label>Search by Name</label><input class="form-control" id="resStudentSearchName" placeholder="Student name..." oninput="window.filterResStudentList()"></div>';
+    h += '<div class="col-md-3"><label>Search by Student ID</label><input class="form-control" id="resStudentSearchID" placeholder="Student ID..." oninput="window.filterResStudentList()"></div>';
+    h += '<div class="col-md-3"><label>Search by Roll No</label><input class="form-control" id="resStudentSearchRoll" placeholder="Roll No..." oninput="window.filterResStudentList()"></div>';
+    h += '<div class="col-md-3"><label>Search by Exam Reg ID</label><input class="form-control" id="resStudentSearchRegID" placeholder="EXR-..." oninput="window.filterResStudentList()"></div>';
+    h += '<div class="col-md-3"><label>Filter by Class</label><select class="form-select" id="resStudentSearchClass" onchange="window.filterResStudentList()"><option value="">All Classes</option>';
+    var classes = ['Play Group','Nursery','Prep','Class 1','Class 2','Class 3','Class 4','Class 5','Class 6','Class 7','Class 8','Class 9','Class 10','Class 11','Class 12'];
+    classes.forEach(function(c) { h += '<option value="' + c + '">' + c + '</option>'; });
+    h += '</select></div>';
+    h += '<div class="col-md-3"><label>Filter by Exam Type</label><select class="form-select" id="resStudentSearchExamType" onchange="window.filterResStudentList()"><option value="">All Exam Types</option>';
+    var examTypes = ['Annual Examination','Supplementary Examination','Mid-Term Examination','Term Examination'];
+    examTypes.forEach(function(e) { h += '<option value="' + e + '">' + e + '</option>'; });
+    h += '</select></div>';
+    h += '<div class="col-md-6"><label>&nbsp;</label><div class="form-control bg-light" id="resRegisteredCount">Total Registered Students: ' + Object.keys(registeredStudentsMap).length + '</div></div>';
+    h += '<div class="col-12"><div style="max-height:200px;overflow-y:auto;border:1px solid #ddd;border-radius:10px;" id="resStudentListContainer">';
+    Object.values(registeredStudentsMap).forEach(function(regData) {
+      var s = regData.student; if (!s) return;
+      h += '<div class="res-student-item p-2 border-bottom" data-name="' + s.FullName.toLowerCase() + '" data-id="' + s.StudentID.toLowerCase() + '" data-roll="' + (s.RollNo || '').toLowerCase() + '" data-regid="' + regData.registrationID.toLowerCase() + '" data-class="' + (s.Class || '') + '" data-examtype="' + (regData.examType || '') + '">';
+      h += '<label class="d-flex align-items-center w-100" style="cursor:pointer;"><input type="radio" name="studentId" value="' + s.StudentID + '" class="me-2" onchange="window.autoFillResultExamDetails(\'' + regData.registrationID + '\')"><div><strong>' + s.FullName + '</strong> <span class="student-id-badge ms-2">' + s.StudentID + '</span><br><small>Class: ' + s.Class + ' - ' + s.Section + ' | Roll: ' + s.RollNo + ' | GR: ' + s.GRNo + '</small><br><small class="text-info"><strong>Exam Reg ID:</strong> ' + regData.registrationID + ' | <strong>Exam:</strong> ' + regData.examType + ' (' + regData.examYear + ')</small><br><small class="' + (regData.feeStatus === 'Cleared' ? 'text-success' : 'text-warning') + '"><strong>Fee Status:</strong> ' + (regData.feeStatus || 'N/A') + '</small></div></label></div>';
+    });
+    h += '</div></div>';
+    h += '<div class="col-md-4 mt-3"><label>Exam Type</label><select class="form-select" name="examType" id="resExamType"><option>Annual Examination</option><option>Mid-Term</option><option>Term Examination</option></select></div>';
+    h += '<div class="col-md-3 mt-3"><label>Exam Year</label><input class="form-control" name="examYear" id="resExamYear" value="' + new Date().getFullYear() + '"></div>';
+    h += '<div class="col-md-3 mt-3"><label>Exam Reg ID</label><input class="form-control" id="resExamRegID" readonly></div>';
+    h += '<div class="col-md-2 mt-3"><label>Total Marks</label><input type="number" class="form-control" name="totalMarks" value="500"></div>';
+    h += '<div class="col-12"><h6 class="border-bottom pb-2 mt-3">Subject Marks</h6><div class="row g-2" id="subjectMarksRow">';
+    subjects.forEach(function(s) { h += '<div class="col-md-4"><label>' + s + '</label><div class="input-group"><input type="text" class="form-control subject-name" value="' + s + '" readonly><input type="number" class="form-control subject-marks" placeholder="Marks" max="100" onchange="window.calcPercentage()"></div></div>'; });
+    h += '</div><button type="button" class="btn btn-sm btn-outline-primary mt-2" onclick="window.addCustomSubject()"><i class="bi bi-plus"></i> Add Custom Subject</button></div>';
+    h += '<div class="col-md-4"><label>Percentage</label><input class="form-control" id="resPercentage" readonly></div><div class="col-md-4"><label>Grade</label><input class="form-control" id="resGrade" readonly></div><div class="col-md-4"><label>Remarks</label><input class="form-control" name="remarks"></div>';
+    h += '</form></div><div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-success btn-lg" onclick="window.saveResultCard()"><i class="bi bi-check-lg me-2"></i>Save Result</button></div></div></div></div>';
+    $('#modalContainer').innerHTML = h; new bootstrap.Modal(document.getElementById('resModal')).show();
+  });
+};
+window.autoFillResultExamDetails = function(regID) {
+  callGS('getExamRegistrations').then(function(regRes) { var registrations = regRes || []; var reg = registrations.find(function(r) { return r.RegistrationID === regID; }); if (reg) { var etEl = $('#resExamType'); if (etEl && reg.ExamType) { for (var i = 0; i < etEl.options.length; i++) { if (etEl.options[i].value === reg.ExamType) { etEl.selectedIndex = i; break; } } } var eyEl = $('#resExamYear'); if (eyEl && reg.ExamYear) eyEl.value = reg.ExamYear; var riEl = $('#resExamRegID'); if (riEl) riEl.value = reg.RegistrationID; } });
+};
+window.filterResStudentList = function() { var nq=($('#resStudentSearchName')?.value||'').toLowerCase(), iq=($('#resStudentSearchID')?.value||'').toLowerCase(), rq=($('#resStudentSearchRoll')?.value||'').toLowerCase(), riq=($('#resStudentSearchRegID')?.value||'').toLowerCase(), cq=$('#resStudentSearchClass')?.value||'', eq=$('#resStudentSearchExamType')?.value||''; var vc=0; document.querySelectorAll('.res-student-item').forEach(function(item){ var s=(!nq||item.dataset.name.includes(nq))&&(!iq||item.dataset.id.includes(iq))&&(!rq||item.dataset.roll.includes(rq))&&(!riq||(item.dataset.regid||'').includes(riq))&&(!cq||item.dataset.class===cq)&&(!eq||item.dataset.examtype===eq); item.style.display=s?'':'none'; if(s)vc++; }); var ce=$('#resRegisteredCount'); if(ce)ce.innerHTML='Showing: '+vc+' registered student(s)'; };
+window.addCustomSubject = function() { var row=$('#subjectMarksRow'); if(!row)return; var div=document.createElement('div'); div.className='col-md-4'; div.innerHTML='<label>Custom Subject</label><div class="input-group"><input type="text" class="form-control subject-name" placeholder="Subject name"><input type="number" class="form-control subject-marks" placeholder="Marks" max="100" onchange="window.calcPercentage()"><button class="btn btn-outline-danger" onclick="this.closest(\'.col-md-4\').remove();window.calcPercentage();"><i class="bi bi-x"></i></button></div>'; row.appendChild(div); };
+window.calcPercentage = function() { var marks=document.querySelectorAll('.subject-marks'); var total=0,obt=0; marks.forEach(function(m){ var v=parseFloat(m.value)||0; if(v>0){obt+=v;total+=100;} }); if(total>0){ var pct=((obt/total)*100).toFixed(1); var pe=$('#resPercentage'); if(pe)pe.value=pct+'%'; var grade='F'; if(pct>=90)grade='A+'; else if(pct>=80)grade='A'; else if(pct>=70)grade='B'; else if(pct>=60)grade='C'; else if(pct>=50)grade='D'; var ge=$('#resGrade'); if(ge)ge.value=grade; } };
+window.saveResultCard = async function() { var sr=document.querySelector('input[name="studentId"]:checked'); if(!sr){showToast('Select a student','warning');return;} var names=document.querySelectorAll('.subject-name'),marks=document.querySelectorAll('.subject-marks'); var subjects=[],marksObj={}; names.forEach(function(n,i){if(n.value&&marks[i].value){subjects.push(n.value);marksObj[n.value]=parseFloat(marks[i].value)||0;}}); var f=document.getElementById('resForm'); if(!f)return; var fd=new FormData(f),d={}; fd.forEach(function(v,k){d[k]=v;}); d.subjects=subjects; d.marks=marksObj; d.percentage=parseFloat(($('#resPercentage')?.value||'0').replace('%','')); d.grade=$('#resGrade')?.value||''; showLoading(); var res=await callGS('saveResultCard',d); hideLoading(); if(res&&res.success){showToast('Result saved!','success');bootstrap.Modal.getInstance(document.getElementById('resModal')).hide();navTo('results');} };
+
+// ==================== TEST RESULTS (PAGINATED) ====================
+async function renderTests() {
+  var p=window.Pagination.tests;
+  var allTests = await callGS('getTestResults') || [];
+  var sf=$('#testStudentFilter')?$('#testStudentFilter').value.toLowerCase():'', cf=$('#testClassFilter')?$('#testClassFilter').value.toLowerCase():'', tf=$('#testTypeFilter')?$('#testTypeFilter').value:'', subf=$('#testSubjectFilter')?$('#testSubjectFilter').value:'';
+  var filtered=allTests;
+  if(sf)filtered=filtered.filter(function(t){return(t.StudentName||'').toLowerCase().includes(sf)||(t.StudentID||'').toLowerCase().includes(sf);});
+  if(cf)filtered=filtered.filter(function(t){return(t.Class||'').toLowerCase().includes(cf);});
+  if(tf)filtered=filtered.filter(function(t){return t.TestType===tf;});
+  if(subf)filtered=filtered.filter(function(t){return t.Subject===subf;});
+  p.total=filtered.length; var totalPages=Math.ceil(p.total/PAGE_LIMIT);
+  var start=(p.page-1)*PAGE_LIMIT; var tests=filtered.slice(start,start+PAGE_LIMIT);
+  var testTypes = await callGS('getTestTypes') || [], subjects = await callGS('getSubjects') || [];
+  var h='<div class="d-flex justify-content-between mb-3"><h4>Test Results ('+p.total+')</h4><button class="btn btn-primary" onclick="window.showTestForm()">Add Test Result</button></div>';
+  h+='<div class="card mb-3"><div class="card-header">Filters</div><div class="card-body"><div class="row g-2"><div class="col-md-3"><input class="form-control" id="testStudentFilter" placeholder="Student" value="'+(sf||'')+'" oninput="window.searchTests()"></div><div class="col-md-3"><input class="form-control" id="testClassFilter" placeholder="Class" value="'+(cf||'')+'" oninput="window.searchTests()"></div><div class="col-md-3"><select class="form-select" id="testTypeFilter" onchange="window.searchTests()"><option value="">All Types</option>'+testTypes.map(function(t){return'<option '+(t===tf?'selected':'')+'>'+t+'</option>';}).join('')+'</select></div><div class="col-md-3"><select class="form-select" id="testSubjectFilter" onchange="window.searchTests()"><option value="">All Subjects</option>'+subjects.map(function(s){return'<option '+(s===subf?'selected':'')+'>'+s+'</option>';}).join('')+'</select></div></div></div></div>';
+  h+='<div class="card"><table class="table"><thead><tr><th>Test ID</th><th>Student</th><th>Class</th><th>Type</th><th>Subject</th><th>Marks</th><th>%</th><th>Actions</th></tr></thead><tbody>';
+  if(tests.length===0)h+='<tr><td colspan="8" class="text-center py-3">No test results</td></tr>';
+  else tests.forEach(function(t){h+='<tr><td>'+t.TestID+'</td><td><strong>'+t.StudentName+'</strong></td><td>'+t.Class+'</td><td>'+t.TestType+'</td><td>'+t.Subject+'</td><td>'+t.Marks+'/'+t.TotalMarks+'</td><td>'+t.Percentage+'%</td><td><button class="btn btn-sm btn-danger" onclick="window.delTest(\''+t.TestID+'\')"><i class="bi bi-trash"></i></button></td></tr>';});
+  h+='</tbody></table></div>'+paginationHTML('tests',p.page,totalPages,'window.goToTestsPage');
+  return h;
+}
+window.searchTests=function(){window.Pagination.tests.page=1;navTo('tests');};
+window.goToTestsPage=function(page){window.Pagination.tests.page=page;navTo('tests');};
+window.delTest=async function(tid){if(!confirm('Delete?'))return;showLoading();await callGS('deleteTestResult',tid);hideLoading();showToast('Deleted!','warning');navTo('tests');};
+
+// ==================== TEST RESULT FORM (FIXED) ====================
+window.showTestForm = function() {
+  var testTypes = ['Weekly Test','Monthly Test','Quarterly Test','Half-Yearly Test','Pre-Board Test'];
+  var subjects = ['English','Urdu','Mathematics','Science','Islamiyat','Social Studies','Computer Science','Physics','Chemistry','Biology'];
+  var h = '<div class="modal fade" id="testModal"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header bg-warning text-dark"><h5><i class="bi bi-clipboard-check me-2"></i>Add Test Result</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><form id="testForm" class="row g-3">';
+  h += '<div class="col-12"><h6 class="text-warning border-bottom pb-2"><i class="bi bi-search me-2"></i>Search Student</h6></div>';
+  h += '<div class="col-md-4"><label>Search by Name</label><input class="form-control" id="testStudentSearchName" placeholder="Student name..." oninput="window.filterTestStudentList()"></div>';
+  h += '<div class="col-md-4"><label>Search by ID</label><input class="form-control" id="testStudentSearchID" placeholder="Student ID..." oninput="window.filterTestStudentList()"></div>';
+  h += '<div class="col-md-4"><label>Filter by Class</label><select class="form-select" id="testStudentSearchClass" onchange="window.filterTestStudentList()"><option value="">All Classes</option>';
+  var classes = ['Play Group','Nursery','Prep','Class 1','Class 2','Class 3','Class 4','Class 5','Class 6','Class 7','Class 8','Class 9','Class 10','Class 11','Class 12'];
+  classes.forEach(function(c) { h += '<option value="' + c + '">' + c + '</option>'; });
+  h += '</select></div>';
+  h += '<div class="col-12"><div style="max-height:200px;overflow-y:auto;border:1px solid #ddd;border-radius:10px;" id="testStudentListContainer">';
+  window.App.students.forEach(function(s) { h += '<div class="test-student-item p-2 border-bottom" data-name="' + s.FullName.toLowerCase() + '" data-id="' + s.StudentID.toLowerCase() + '" data-class="' + s.Class + '"><label class="d-flex align-items-center w-100" style="cursor:pointer;"><input type="radio" name="studentId" value="' + s.StudentID + '" class="me-2"><div><strong>' + s.FullName + '</strong> <span class="student-id-badge ms-2">' + s.StudentID + '</span><br><small>Class: ' + s.Class + ' - ' + s.Section + ' | Roll: ' + s.RollNo + ' | GR: ' + s.GRNo + '</small></div></label></div>'; });
+  h += '</div></div>';
+  h += '<div class="col-12 mt-3"><h6 class="text-warning border-bottom pb-2">Test Details</h6></div>';
+  h += '<div class="col-md-6"><label>Test Type</label><select class="form-select" name="testType">' + testTypes.map(function(t) { return '<option>' + t + '</option>'; }).join('') + '</select></div>';
+  h += '<div class="col-md-6"><label>Subject</label><input class="form-control" name="subject" list="subjectList" placeholder="Type or select subject"><datalist id="subjectList">' + subjects.map(function(s) { return '<option value="' + s + '">'; }).join('') + '</datalist></div>';
+  h += '<div class="col-md-3"><label>Marks Obtained</label><input type="number" class="form-control" name="marks" placeholder="e.g., 85" required></div>';
+  h += '<div class="col-md-3"><label>Total Marks</label><input type="number" class="form-control" name="totalMarks" value="100"></div>';
+  h += '<div class="col-md-3"><label>Test Date</label><input type="date" class="form-control" name="date" value="' + new Date().toISOString().split('T')[0] + '"></div>';
+  h += '<div class="col-md-3"><label>Remarks</label><input class="form-control" name="remarks" placeholder="Optional"></div>';
+  h += '</form></div><div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-warning" onclick="window.saveTestResult()">Save Test Result</button></div></div></div></div>';
+  $('#modalContainer').innerHTML = h; new bootstrap.Modal(document.getElementById('testModal')).show();
+};
+window.filterTestStudentList = function() { var nq=($('#testStudentSearchName')?.value||'').toLowerCase(), iq=($('#testStudentSearchID')?.value||'').toLowerCase(), cq=$('#testStudentSearchClass')?.value||''; document.querySelectorAll('.test-student-item').forEach(function(item){ item.style.display=(!nq||item.dataset.name.includes(nq))&&(!iq||item.dataset.id.includes(iq))&&(!cq||item.dataset.class===cq)?'':'none'; }); };
+window.saveTestResult = async function() { var sr=document.querySelector('input[name="studentId"]:checked'); if(!sr){showToast('Select a student','warning');return;} var f=document.getElementById('testForm'); if(!f)return; var fd=new FormData(f),d={}; fd.forEach(function(v,k){d[k]=v;}); if(!d.marks||parseFloat(d.marks)<0){showToast('Enter valid marks','warning');return;} d.percentage=d.totalMarks>0?((parseFloat(d.marks)/parseFloat(d.totalMarks))*100).toFixed(1):0; showLoading(); var res=await callGS('saveTestResult',d); hideLoading(); if(res&&res.success){showToast('Test saved! ID: '+res.testId,'success');bootstrap.Modal.getInstance(document.getElementById('testModal')).hide();navTo('tests');} };
+
+// ==================== ID CARDS PAGE ====================
+async function renderIDCards() {
+  var h = '<div class="row g-3">';
+  h += '<div class="col-md-6"><div class="card"><div class="card-header">Student ID Cards</div><div class="card-body">' + window.App.students.slice(0, 10).map(function(s) { return '<div class="d-flex justify-content-between py-2"><span><span class="student-id-badge">' + s.StudentID + '</span> ' + s.FullName + '</span><button class="btn btn-sm btn-success" onclick="window.showStudentIDCard(\'' + s.StudentID + '\')">View</button></div>'; }).join('') + '</div></div></div>';
+  h += '<div class="col-md-6"><div class="card"><div class="card-header">Teacher ID Cards</div><div class="card-body">' + window.App.teachers.slice(0, 10).map(function(t) { return '<div class="d-flex justify-content-between py-2"><span>' + t.Name + '</span><button class="btn btn-sm btn-accent" onclick="window.showTeacherIDCard(\'' + t.TeacherID + '\')">View</button></div>'; }).join('') + '</div></div></div>';
+  h += '</div>'; return h;
+}
+window.showTeacherIDCard = function(tid) { showToast('Teacher ID Card - Ready', 'info'); };
+
+// ==================== REMINDERS (PAGINATED) ====================
+async function renderReminders() {
+  var p=window.Pagination.students;
+  var allStudents = window.App.students.length > 0 ? window.App.students : (await callGS('getStudents') || []);
+  if (window.App.students.length === 0) window.App.students = allStudents;
+  var sn=$('#reminderSearchName')?$('#reminderSearchName').value.toLowerCase():'', si=$('#reminderSearchID')?$('#reminderSearchID').value.toLowerCase():'', sc=$('#reminderSearchClass')?$('#reminderSearchClass').value:'';
+  var filtered=allStudents; if(sn||si){ var sq=sn||si; filtered=filtered.filter(function(s){return(s.FullName||'').toLowerCase().includes(sq)||(s.StudentID||'').toLowerCase().includes(sq);}); } if(sc)filtered=filtered.filter(function(s){return s.Class===sc;});
+  p.total=filtered.length; var totalPages=Math.ceil(p.total/PAGE_LIMIT);
+  var start=(p.page-1)*PAGE_LIMIT; var students=filtered.slice(start,start+PAGE_LIMIT);
+  var classes=['Play Group','Nursery','Prep','Class 1','Class 2','Class 3','Class 4','Class 5','Class 6','Class 7','Class 8','Class 9','Class 10','Class 11','Class 12'];
+  var h='<div class="row"><div class="col-12"><div class="card"><div class="card-header">Fee Reminder</div><div class="card-body"><div class="row g-2 mb-3"><div class="col-md-4"><input class="form-control" id="reminderSearchName" placeholder="Name..." value="'+(sn||'')+'" oninput="window.searchReminders()"></div><div class="col-md-4"><input class="form-control" id="reminderSearchID" placeholder="Student ID..." value="'+(si||'')+'" oninput="window.searchReminders()"></div><div class="col-md-4"><select class="form-select" id="reminderSearchClass" onchange="window.searchReminders()"><option value="">All Classes</option>'+classes.map(function(c){return'<option '+(c===sc?'selected':'')+'>'+c+'</option>';}).join('')+'</select></div></div><div style="max-height:400px;overflow-y:auto;" id="reminderStudentList">';
+  if(students.length===0)h+='<p class="text-muted text-center py-3">No students</p>';
+  else students.forEach(function(s){h+='<div class="reminder-student-item p-2 border-bottom"><div class="d-flex justify-content-between align-items-center"><div><strong>'+s.FullName+'</strong> <span class="student-id-badge ms-2">'+s.StudentID+'</span><br><small>Class: '+s.Class+' | Roll: '+s.RollNo+'</small><br><small class="text-danger">Outstanding: PKR '+(parseFloat(s.Fee||0).toLocaleString())+'</small></div><div>'+(s.WhatsApp?'<button class="btn btn-sm btn-warning" onclick="window.sendFeeReminder(\''+s.StudentID+'\')"><i class="bi bi-whatsapp"></i> Send</button>':'<button class="btn btn-sm btn-secondary" onclick="window.sendFeeReminderCustom(\''+s.StudentID+'\')"><i class="bi bi-whatsapp"></i> Custom</button>')+'</div></div></div>';});
+  h+='</div>'+paginationHTML('students',p.page,totalPages,'window.goToRemindersPage')+'</div></div></div></div>';
+  return h;
+}
+window.searchReminders=function(){window.Pagination.students.page=1;navTo('reminders');};
+window.goToRemindersPage=function(page){window.Pagination.students.page=page;navTo('reminders');};
+window.sendFeeReminder=function(sid){var s=window.App.students.find(function(x){return x.StudentID===sid});if(!s||!s.WhatsApp)return;var msg='*Fee Reminder*\n\n'+s.FullName+'\nClass: '+s.Class+'\nFee: PKR '+(parseFloat(s.Fee||0).toLocaleString());window.open('https://wa.me/'+s.WhatsApp.replace(/[^0-9]/g,'')+'?text='+encodeURIComponent(msg),'_blank');showToast('Sent!','success');};
+window.sendFeeReminderCustom=function(sid){var s=window.App.students.find(function(x){return x.StudentID===sid});if(!s)return;var num=prompt('WhatsApp:','');if(!num)return;var msg='*Fee Reminder*\n\n'+s.FullName+'\nClass: '+s.Class+'\nFee: PKR '+(parseFloat(s.Fee||0).toLocaleString());window.open('https://wa.me/'+num.replace(/[^0-9]/g,'')+'?text='+encodeURIComponent(msg),'_blank');showToast('Sent!','success');};
+
+// ==================== DATABASE ====================
+async function renderDatabase() {
+  var tables = await callGS('getCSVSheets') || [];
+  var h='<h4>Database Management</h4><div class="row g-3"><div class="col-md-6"><div class="card"><div class="card-header">Export</div><div class="card-body"><button class="btn btn-success w-100" onclick="window.exportCSV()">Download CSV</button></div></div></div><div class="col-md-6"><div class="card"><div class="card-header">Import CSV</div><div class="card-body"><textarea class="form-control mb-2" id="csvContent" rows="4" placeholder="Paste CSV..."></textarea><input type="file" class="form-control mb-2" id="csvFile" accept=".csv" onchange="window.readCSVFile(this)"><button class="btn btn-primary w-100" onclick="window.importCSV()">Import CSV</button></div></div></div></div>';
+  h+='<div class="card mt-3"><div class="card-header">Delete by Year</div><div class="card-body"><div class="row g-2"><div class="col-md-4"><select class="form-select" id="deleteSheet">'+tables.map(function(t){return'<option>'+t+'</option>';}).join('')+'</select></div><div class="col-md-3"><input type="number" class="form-control" id="deleteYear" placeholder="Year" value="2023"></div><div class="col-md-3"><button class="btn btn-danger w-100" onclick="window.deleteByYear()">Delete</button></div></div></div></div>';
+  return h;
+}
+window.exportCSV=async function(){var res=await callGS('exportAllDataToCSV');if(res&&res.success){var blob=new Blob([res.csvData],{type:'text/csv'});var url=URL.createObjectURL(blob);var a=document.createElement('a');a.href=url;a.download=res.fileName;a.click();showToast('Downloaded!','success');}};
+window.readCSVFile=function(input){var file=input.files[0];if(file){var reader=new FileReader();reader.onload=function(e){var el=$('#csvContent');if(el)el.value=e.target.result;};reader.readAsText(file);}};
+
+// ==================== ARCHIVE (PAGINATED) WITH RESTORE & DELETE ====================
+async function renderArchive() {
+  var pS=window.Pagination.archiveStudents,pT=window.Pagination.archiveTeachers;
+  var aS=await callGS('getArchivedStudents')||[], aT=await callGS('getArchivedTeachers')||[];
+  pS.total=aS.length; pT.total=aT.length;
+  var tS=Math.ceil(pS.total/PAGE_LIMIT),tT=Math.ceil(pT.total/PAGE_LIMIT);
+  var students=aS.slice((pS.page-1)*PAGE_LIMIT,(pS.page-1)*PAGE_LIMIT+PAGE_LIMIT);
+  var teachers=aT.slice((pT.page-1)*PAGE_LIMIT,(pT.page-1)*PAGE_LIMIT+PAGE_LIMIT);
+  var h='<ul class="nav nav-tabs"><li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#archS">Students ('+pS.total+')</button></li><li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#archT">Teachers ('+pT.total+')</button></li></ul><div class="tab-content mt-2">';
+  h+='<div class="tab-pane fade show active" id="archS"><div class="card"><table class="table"><thead><tr><th>Student ID</th><th>Name</th><th>Class</th><th>Actions</th></tr></thead><tbody>';
+  if(students.length===0)h+='<tr><td colspan="4" class="text-center py-3">No archived students</td></tr>';
+  else students.forEach(function(r){h+='<tr><td><span class="student-id-badge">'+(r.StudentID||'')+'</span></td><td><strong>'+(r.FullName||'')+'</strong></td><td>'+(r.Class||'')+'</td><td><button class="btn btn-sm btn-success me-1" onclick="window.restoreArchivedStudent(\''+r.StudentID+'\')"><i class="bi bi-arrow-counterclockwise"></i> Restore</button><button class="btn btn-sm btn-danger" onclick="window.permanentDeleteArchivedStudent(\''+r.StudentID+'\')"><i class="bi bi-trash-fill"></i> Delete Forever</button></td></tr>';});
+  h+='</tbody></table></div>'+paginationHTML('archiveStudents',pS.page,tS,'window.goToArchiveStudentsPage')+'</div>';
+  h+='<div class="tab-pane fade" id="archT"><div class="card"><table class="table"><thead><tr><th>Teacher ID</th><th>Name</th><th>Actions</th></tr></thead><tbody>';
+  if(teachers.length===0)h+='<tr><td colspan="3" class="text-center py-3">No archived teachers</td></tr>';
+  else teachers.forEach(function(r){h+='<tr><td><span class="student-id-badge">'+(r.TeacherID||'')+'</span></td><td><strong>'+(r.Name||'')+'</strong></td><td><button class="btn btn-sm btn-success me-1" onclick="window.restoreArchivedTeacher(\''+r.TeacherID+'\')"><i class="bi bi-arrow-counterclockwise"></i> Restore</button><button class="btn btn-sm btn-danger" onclick="window.permanentDeleteArchivedTeacher(\''+r.TeacherID+'\')"><i class="bi bi-trash-fill"></i> Delete Forever</button></td></tr>';});
+  h+='</tbody></table></div>'+paginationHTML('archiveTeachers',pT.page,tT,'window.goToArchiveTeachersPage')+'</div></div>';
+  return h;
+}
+window.goToArchiveStudentsPage=function(page){window.Pagination.archiveStudents.page=page;navTo('archive');};
+window.goToArchiveTeachersPage=function(page){window.Pagination.archiveTeachers.page=page;navTo('archive');};
+window.restoreArchivedStudent=async function(sid){if(!confirm('Restore this student?'))return;showLoading();await callGS('restoreArchivedStudent',sid);hideLoading();showToast('Restored!','success');navTo('archive');};
+window.permanentDeleteArchivedStudent=async function(sid){if(!confirm('PERMANENTLY DELETE? This cannot be undone!'))return;showLoading();await callGS('deleteArchivedStudent',sid);hideLoading();showToast('Deleted permanently!','warning');navTo('archive');};
+window.restoreArchivedTeacher=async function(tid){if(!confirm('Restore this teacher?'))return;showLoading();await callGS('restoreArchivedTeacher',tid);hideLoading();showToast('Restored!','success');navTo('archive');};
+window.permanentDeleteArchivedTeacher=async function(tid){if(!confirm('PERMANENTLY DELETE? This cannot be undone!'))return;showLoading();await callGS('deleteArchivedTeacher',tid);hideLoading();showToast('Deleted permanently!','warning');navTo('archive');};
+
+// ==================== SETTINGS ====================
+async function renderSettings() {
+  var s=window.App.settings;
+  var h='<div class="row"><div class="col-md-8"><div class="card"><div class="card-header">School Settings</div><div class="card-body"><form id="setForm" class="row g-3">';
+  h+='<div class="col-md-6"><label>School Name</label><input class="form-control" id="sn" value="'+(s.schoolName||'')+'"></div><div class="col-md-6"><label>Motto</label><input class="form-control" id="sm" value="'+(s.motto||'')+'"></div>';
+  h+='<div class="col-md-6"><label>Principal Name</label><input class="form-control" id="sp" value="'+(s.principalName||'')+'"></div><div class="col-md-6"><label>Logo URL</label><input class="form-control" id="sl" value="'+(s.logoUrl||'')+'"></div>';
+  h+='<div class="col-md-6"><label>Address</label><input class="form-control" id="sa" value="'+(s.address||'')+'"></div><div class="col-md-3"><label>Phone</label><input class="form-control" id="sph" value="'+(s.phone||'')+'"></div>';
+  h+='<div class="col-md-3"><label>Email</label><input class="form-control" id="se" value="'+(s.email||'')+'"></div><div class="col-md-3"><label>Website</label><input class="form-control" id="sw" value="'+(s.website||'')+'"></div>';
+  h+='<div class="col-md-3"><label>Session</label><input class="form-control" id="ss" value="'+(s.session||'')+'"></div><div class="col-md-3"><label>Primary Color</label><input type="color" class="form-control" id="sc" value="'+(s.primaryColor||'#1a237e')+'" onchange="updateGlobalColor(this.value)"></div>';
+  h+='<div class="col-md-3"><label>Theme</label><select class="form-select" id="st"><option value="light" '+(s.theme==='light'?'selected':'')+'>Light</option><option value="dark" '+(s.theme==='dark'?'selected':'')+'>Dark</option></select></div>';
+  h+='<div class="col-md-3"><label>Admin Password</label><input type="password" class="form-control" id="spw" placeholder="Leave blank to keep"></div>';
+  h+='<div class="col-12"><button type="button" class="btn btn-primary" onclick="window.saveSettings()">Save Settings</button></div></form></div></div></div>';
+  h+='<div class="col-md-4"><div class="card"><div class="card-header">Actions</div><div class="card-body d-grid gap-2"><button class="btn btn-outline-info" onclick="window.clrCache()">Clear Cache</button><button class="btn btn-outline-danger" onclick="window.rstProject()">Reset Settings</button><button class="btn btn-outline-success" onclick="window.genDummy()">Generate Dummy Data</button></div></div></div></div>';
+  return h;
+}
+function updateGlobalColor(color){document.documentElement.style.setProperty('--primary',color);}
+window.saveSettings=async function(){var d={schoolName:$('#sn')?.value,motto:$('#sm')?.value,principalName:$('#sp')?.value,logoUrl:$('#sl')?.value,address:$('#sa')?.value,phone:$('#sph')?.value,email:$('#se')?.value,website:$('#sw')?.value,session:$('#ss')?.value,primaryColor:$('#sc')?.value,theme:$('#st')?.value};if($('#spw')?.value)d.adminPassword=$('#spw').value;await callGS('updateSettings',d);window.App.settings=await callGS('getSettings')||{};showToast('Saved!','success');applyTheme();};
+window.clrCache=async function(){await callGS('clearSystemCache');showToast('Cleared','info');};
+window.rstProject=async function(){if(!confirm('Reset?'))return;await callGS('resetProject');window.App.settings=await callGS('getSettings')||{};showToast('Reset! Password: admin123','warning');};
+window.genDummy=async function(){showLoading();var r=await callGS('generateDummyData');hideLoading();showToast(r?.message||'Done','success');navTo('dashboard');};
+
+// ==================== INIT ====================
+window.addEventListener('load',function(){console.log('ERP System Starting...');checkSession();});
+</script>
+</body>
+</html>
