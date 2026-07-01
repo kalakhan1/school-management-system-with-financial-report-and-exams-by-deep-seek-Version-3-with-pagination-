@@ -1,0 +1,1 @@
+# school-management-system-with-financial-report-and-exams-by-deep-seek-Version-3-with-pagination-
